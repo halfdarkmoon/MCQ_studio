@@ -1,0 +1,2942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#F5F1E8">
+  <title>MCQ Selection Studio — Bilingual Question Curator & Visual Editor</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+
+  <!-- Tailwind CSS for responsive layout utilities -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Typography: Plus Jakarta Sans for clean English UI + Noto Sans Devanagari for Hindi MCQ content -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-paper: #F5F1E8;
+      --bg-paper-subtle: #FAF7F0;
+      --bg-card: #FFFFFF;
+      --border-stone: #DDD6C7;
+      --border-stone-strong: #C6BFAF;
+      --ink-primary: #1C1B18;
+      --ink-secondary: #6E685F;
+      --ink-muted: #8C857B;
+      --accent-terracotta: #C84B31;
+      --accent-terracotta-hover: #AD3D25;
+      --accent-terracotta-soft: #FBF2EF;
+      --accent-terracotta-border: #E5B2A6;
+      --correct-bg: #EEF5F0;
+      --correct-border: #A3C6AD;
+      --correct-ink: #1F5132;
+      --amber-bg: #FEF4E2;
+      --amber-border: #E6B86A;
+      --amber-ink: #8A5307;
+      --danger-bg: #FDECEC;
+      --danger-ink: #B42318;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Nirmala UI', 'Mangal', system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* Generous line height so Devanagari matras and shirorekha never clip */
+    .mcq-content {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Nirmala UI', 'Mangal', sans-serif;
+      line-height: 1.75;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .mcq-content img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      margin: 0.5rem 0;
+      border: 1px solid var(--border-stone);
+    }
+
+    /* Question Card Visual States */
+    .mcq-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-stone);
+      border-left: 4px solid var(--border-stone-strong);
+      border-radius: 12px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .mcq-card.is-selected {
+      background-color: #FFFFFF;
+      border-color: var(--accent-terracotta-border);
+      border-left: 4px solid var(--accent-terracotta);
+      box-shadow: 0 2px 8px rgba(28, 27, 24, 0.04);
+    }
+
+    .mcq-card.is-unselected {
+      background-color: var(--bg-paper-subtle);
+      border-color: var(--border-stone);
+      border-left: 4px solid #D0C9BA;
+      opacity: 0.68;
+    }
+
+    .mcq-card.is-unselected:hover {
+      opacity: 0.94;
+    }
+
+    .mcq-card.needs-review {
+      border-left-color: #D9822B;
+    }
+
+    .mcq-card.dragging {
+      opacity: 0.45;
+      border: 2px dashed var(--accent-terracotta);
+    }
+
+    .mcq-card.drag-over {
+      box-shadow: 0 -3px 0 0 var(--accent-terracotta);
+    }
+
+    /* Terracotta Custom Checkbox */
+    .studio-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border: 1.75px solid var(--border-stone-strong);
+      border-radius: 6px;
+      background-color: #FFFFFF;
+      cursor: pointer;
+      display: inline-grid;
+      place-content: center;
+      transition: all 0.12s ease;
+      flex-shrink: 0;
+    }
+
+    .studio-checkbox:hover {
+      border-color: var(--accent-terracotta);
+    }
+
+    .studio-checkbox:checked {
+      background-color: var(--accent-terracotta);
+      border-color: var(--accent-terracotta);
+    }
+
+    .studio-checkbox:checked::before {
+      content: "";
+      width: 10px;
+      height: 6px;
+      border-left: 2.2px solid #FFFFFF;
+      border-bottom: 2.2px solid #FFFFFF;
+      transform: rotate(-45deg) translate(1px, -1px);
+    }
+
+    .studio-checkbox:focus-visible {
+      outline: 2px solid var(--accent-terracotta);
+      outline-offset: 2px;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background-color: var(--accent-terracotta);
+      color: #FFFFFF;
+      border: 1px solid var(--accent-terracotta);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-terracotta-hover);
+      border-color: var(--accent-terracotta-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-outline {
+      background-color: #FFFFFF;
+      color: var(--ink-primary);
+      border: 1px solid var(--border-stone-strong);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background-color: var(--bg-paper-subtle);
+      border-color: #9E9689;
+    }
+
+    .btn-outline:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Dropzone Active Highlight */
+    .dropzone-active {
+      border-color: var(--accent-terracotta) !important;
+      background-color: var(--accent-terracotta-soft) !important;
+    }
+
+    /* Subtle Scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #ECE6DA;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C6BFAF;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #A59D8E;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =================================================================== -->
+  <!-- TOP EDITORIAL HEADER (CLEAN MOBILE-FIRST ALIGNMENT, ENGLISH-ONLY)   -->
+  <!-- =================================================================== -->
+  <header class="bg-[#FAF7F0] border-b border-[#DDD6C7]">
+    <div class="max-w-6xl mx-auto px-3.5 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+      <!-- Brand Identity -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <!-- Clean SVG Editorial Checklist Mark matching icon.svg (No Devanagari letters in UI icon) -->
+          <div class="w-9 h-9 rounded-xl bg-white border border-[#DDD6C7] shadow-sm flex items-center justify-center shrink-0" aria-hidden="true">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="4" width="7" height="7" rx="2" fill="#C84B31"/>
+              <path d="M4.8 7.6L6.2 9L8.5 6.3" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <line x1="13" y1="7.5" x2="21" y2="7.5" stroke="#1C1B18" stroke-width="2" stroke-linecap="round"/>
+              <rect x="3" y="13" width="7" height="7" rx="2" stroke="#C6BFAF" stroke-width="1.6" fill="#FAF7F0"/>
+              <line x1="13" y1="16.5" x2="19" y2="16.5" stroke="#8C857B" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-[15px] sm:text-lg font-bold tracking-tight text-[#1C1B18] truncate">MCQ Selection Studio</h1>
+              <span class="hidden md:inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#EFEAE0] text-[#6E685F] border border-[#DDD6C7]">Offline UTF-8</span>
+            </div>
+            <p class="text-xs text-[#6E685F] truncate">Bilingual Question Curator &amp; Visual Editor</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Balanced Header Actions Row (No duplicate "+ +" symbols or orphan wrap on 360px screens) -->
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <button id="btnAddManual" type="button" class="btn-outline flex-1 sm:flex-initial justify-center text-xs font-semibold px-3 py-2 rounded-lg inline-flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-[#C84B31] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+          </svg>
+          <span>Add Question</span>
+        </button>
+
+        <button id="btnToggleUpload" type="button" class="btn-outline flex-1 sm:flex-initial justify-center text-xs font-semibold px-3 py-2 rounded-lg inline-flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-[#1C1B18] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4m0 0L8 8m4-4v12"/>
+          </svg>
+          <span>Import Files</span>
+        </button>
+
+        <button id="btnClearWorkspace" type="button" class="btn-outline justify-center text-xs font-semibold px-2.5 sm:px-3 py-2 rounded-lg inline-flex items-center gap-1.5 text-[#B42318] hover:bg-[#FDECEC] hover:border-[#F0B4B0]" title="Clear Workspace">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+          </svg>
+          <span class="hidden sm:inline">Clear Workspace</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =================================================================== -->
+  <!-- COLLAPSIBLE FILE UPLOAD & INGESTION PANEL                           -->
+  <!-- =================================================================== -->
+  <section id="uploadSection" class="border-b border-[#DDD6C7] bg-[#F5F1E8]">
+    <div class="max-w-6xl mx-auto px-3.5 sm:px-6 py-3.5">
+      <div id="dropZone" class="border-2 border-dashed border-[#C6BFAF] rounded-xl bg-[#FAF7F0] hover:bg-white p-4 sm:p-6 text-center transition-colors cursor-pointer">
+        <input id="fileInput" type="file" accept=".html,.htm,.txt,text/html,text/plain" multiple class="hidden">
+
+        <div class="max-w-xl mx-auto flex flex-col items-center gap-2">
+          <div class="w-10 h-10 rounded-full bg-[#FBF2EF] border border-[#E5B2A6] text-[#C84B31] flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+          </div>
+
+          <div>
+            <p class="text-sm sm:text-base font-semibold text-[#1C1B18]">
+              Drop HTML or TXT files here, or tap to browse
+            </p>
+            <p class="text-xs text-[#6E685F] mt-0.5 leading-relaxed">
+              Upload multiple .html, .htm, or .txt files simultaneously (100–150+ Hindi, English &amp; mixed MCQs per file • 100% local UTF-8 parser)
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-2 mt-2 w-full sm:w-auto">
+            <button id="btnBrowseFiles" type="button" class="btn-primary text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg">
+              Select Files
+            </button>
+            <button id="btnOpenPasteModal" type="button" class="btn-outline text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg">
+              Paste Text / HTML
+            </button>
+            <button id="btnLoadSample" type="button" class="btn-outline text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg text-[#C84B31] border-[#E5B2A6] bg-[#FBF2EF]/60">
+              Load Sample Set
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- STICKY COMPACT WORKSPACE TOOLBAR                                    -->
+  <!-- =================================================================== -->
+  <div id="stickyToolbar" class="sticky top-0 z-30 bg-[#F5F1E8]/95 backdrop-blur-sm border-b border-[#DDD6C7] shadow-sm">
+    <div class="max-w-6xl mx-auto px-3.5 sm:px-6 py-2.5 space-y-2">
+
+      <!-- Row 1: Live Counters + Export Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- Live Counter Pills -->
+        <div class="flex items-center gap-1.5 flex-wrap text-xs">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-[#DDD6C7] font-medium text-[#1C1B18]">
+            Total: <strong id="countTotal" class="font-bold">0</strong>
+          </span>
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#FBF2EF] border border-[#E5B2A6] font-medium text-[#C84B31]">
+            Selected: <strong id="countSelected" class="font-bold">0</strong>
+          </span>
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-[#DDD6C7] font-medium text-[#6E685F]">
+            Excluded: <strong id="countExcluded" class="font-bold text-[#1C1B18]">0</strong>
+          </span>
+          <button id="badgeReviewQuick" type="button" class="hidden items-center gap-1 px-2.5 py-1 rounded-md bg-[#FEF4E2] border border-[#E6B86A] text-[#8A5307] font-semibold hover:bg-[#FDE9C4] transition-colors" title="Filter questions flagged for manual review">
+            Review: <strong id="countReview">0</strong>
+          </button>
+          <button id="badgeDupQuick" type="button" class="hidden items-center gap-1 px-2.5 py-1 rounded-md bg-[#EFEAE0] border border-[#C6BFAF] text-[#6E685F] font-semibold hover:bg-[#E5DFD2] transition-colors" title="Filter potential duplicate questions">
+            Duplicates: <strong id="countDuplicates">0</strong>
+          </button>
+        </div>
+
+        <!-- Export Controls -->
+        <div class="flex items-center gap-1.5 flex-wrap w-full sm:w-auto justify-between sm:justify-end">
+          <select id="exportLangMode" aria-label="Export Label Format" class="text-xs bg-white border border-[#C6BFAF] rounded-lg px-2.5 py-1.5 text-[#1C1B18] font-medium focus:outline-none focus:border-[#C84B31] max-w-[215px]">
+            <option value="auto">Export Format: Auto (Match Question)</option>
+            <option value="en">Export Format: English Labels</option>
+            <option value="hi">Export Format: Hindi Labels</option>
+          </select>
+
+          <div class="flex items-center gap-1.5">
+            <button id="btnPreviewExport" type="button" class="btn-outline text-xs font-semibold px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+              </svg>
+              <span>Preview</span>
+            </button>
+
+            <button id="btnExportHTML" type="button" class="btn-primary text-xs font-semibold px-3 py-1.5 rounded-lg inline-flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/>
+              </svg>
+              <span>Export HTML</span>
+            </button>
+
+            <button id="btnExportTXT" type="button" class="btn-primary text-xs font-semibold px-3 py-1.5 rounded-lg inline-flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+              </svg>
+              <span>Export TXT</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Search Bar + Filter Tabs + Source Filter + Selection Drawer Trigger -->
+      <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2">
+        <!-- Bilingual Content Search Bar -->
+        <div class="relative flex-1 min-w-[180px]">
+          <svg class="w-4 h-4 text-[#8C857B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M16.65 11a5.65 5.65 0 11-11.3 0 5.65 5.65 0 0111.3 0z"/>
+          </svg>
+          <input id="searchInput" type="search" placeholder="Search questions, options, or explanations (Hindi or English)..." class="w-full pl-9 pr-8 py-1.5 text-xs sm:text-sm bg-white border border-[#C6BFAF] rounded-lg text-[#1C1B18] placeholder-[#8C857B] focus:outline-none focus:border-[#C84B31]">
+          <button id="btnClearSearch" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8C857B] hover:text-[#1C1B18]" title="Clear search" aria-label="Clear search">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Scrollable Filter Strip on Mobile -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 md:pb-0">
+          <div id="statusFilterGroup" class="inline-flex rounded-lg border border-[#C6BFAF] bg-white p-0.5 shrink-0">
+            <button type="button" data-filter="all" class="filter-tab px-2.5 py-1 text-xs font-semibold rounded-md bg-[#C84B31] text-white">All</button>
+            <button type="button" data-filter="selected" class="filter-tab px-2.5 py-1 text-xs font-medium rounded-md text-[#6E685F] hover:text-[#1C1B18]">Selected</button>
+            <button type="button" data-filter="unselected" class="filter-tab px-2.5 py-1 text-xs font-medium rounded-md text-[#6E685F] hover:text-[#1C1B18]">Unselected</button>
+            <button type="button" data-filter="review" class="filter-tab px-2.5 py-1 text-xs font-medium rounded-md text-[#6E685F] hover:text-[#1C1B18]">Needs Review</button>
+            <button type="button" data-filter="duplicate" class="filter-tab px-2.5 py-1 text-xs font-medium rounded-md text-[#6E685F] hover:text-[#1C1B18]">Duplicates</button>
+          </div>
+
+          <select id="sourceFilterSelect" aria-label="Filter by Source File" class="text-xs bg-white border border-[#C6BFAF] rounded-lg px-2.5 py-1.5 text-[#1C1B18] font-medium max-w-[165px] shrink-0 focus:outline-none focus:border-[#C84B31]">
+            <option value="ALL">All Source Files</option>
+          </select>
+
+          <button id="btnToggleSelectionTools" type="button" class="btn-outline text-xs font-semibold px-2.5 py-1.5 rounded-lg shrink-0 inline-flex items-center gap-1">
+            <span>Selection Tools</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 3: Collapsible Bulk Selection & Range Tools Drawer -->
+      <div id="selectionToolsDrawer" class="hidden pt-2.5 border-t border-[#DDD6C7] flex-col lg:flex-row flex-wrap items-start lg:items-center justify-between gap-2.5 text-xs">
+        <!-- Quick Bulk Actions -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[#6E685F] font-semibold mr-1">Bulk Actions:</span>
+          <button id="btnSelectAll" type="button" class="btn-outline px-2.5 py-1 rounded-md font-semibold">Select All</button>
+          <button id="btnDeselectAll" type="button" class="btn-outline px-2.5 py-1 rounded-md font-semibold">Deselect All</button>
+          <button id="btnInvertSelection" type="button" class="btn-outline px-2.5 py-1 rounded-md font-semibold">Invert Selection</button>
+          <button id="btnDeselectDuplicates" type="button" class="btn-outline px-2.5 py-1 rounded-md font-semibold text-[#8A5307]">Exclude Duplicates</button>
+        </div>
+
+        <!-- Question Range Selection -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <label for="rangeInput" class="text-[#6E685F] font-semibold">Number Range:</label>
+          <input id="rangeInput" type="text" placeholder="e.g. 1-25, 32, 40-50" class="w-36 sm:w-44 px-2.5 py-1 bg-white border border-[#C6BFAF] rounded-md text-xs text-[#1C1B18] focus:outline-none focus:border-[#C84B31]">
+          <button id="btnSelectRange" type="button" class="btn-primary px-2.5 py-1 rounded-md font-semibold">Select Range</button>
+          <button id="btnDeselectRange" type="button" class="btn-outline px-2.5 py-1 rounded-md font-semibold">Deselect Range</button>
+        </div>
+
+        <!-- Source File Bulk Selection -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <label for="bulkSourceSelect" class="text-[#6E685F] font-semibold">By File:</label>
+          <select id="bulkSourceSelect" class="bg-white border border-[#C6BFAF] rounded-md px-2 py-1 text-xs text-[#1C1B18] max-w-[160px] focus:outline-none focus:border-[#C84B31]">
+            <option value="">Select source file...</option>
+          </select>
+          <button id="btnSelectByFile" type="button" class="btn-outline px-2.5 py-1 rounded-md font-semibold">Select</button>
+          <button id="btnDeselectByFile" type="button" class="btn-outline px-2.5 py-1 rounded-md font-semibold">Deselect</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MAIN CONTINUOUS SCROLLABLE QUESTION COLLECTION                      -->
+  <!-- =================================================================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-5">
+    <!-- Active Filter Info Strip -->
+    <div id="activeFilterBanner" class="hidden mb-3 px-3.5 py-2 rounded-lg bg-[#EFEAE0] border border-[#DDD6C7] text-xs text-[#6E685F] flex items-center justify-between gap-2">
+      <span id="activeFilterText">Showing filtered questions</span>
+      <button id="btnResetFilters" type="button" class="font-semibold text-[#C84B31] hover:underline shrink-0">Reset Filters</button>
+    </div>
+
+    <!-- Empty Workspace State -->
+    <div id="emptyState" class="py-14 px-4 text-center bg-white border border-[#DDD6C7] rounded-xl shadow-sm">
+      <div class="w-12 h-12 rounded-xl bg-[#FAF7F0] border border-[#DDD6C7] mx-auto flex items-center justify-center text-[#C84B31] mb-3">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+        </svg>
+      </div>
+      <h2 class="text-base sm:text-lg font-bold text-[#1C1B18]">No Questions Loaded Yet</h2>
+      <p class="text-xs sm:text-sm text-[#6E685F] max-w-md mx-auto mt-1 leading-relaxed">
+        Upload your HTML or TXT question banks above to extract, inspect, edit, and curate Hindi and English MCQs—or load the sample set to explore the studio.
+      </p>
+      <div class="mt-4 flex flex-wrap justify-center gap-2.5">
+        <button id="btnEmptyLoadSample" type="button" class="btn-primary text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg">
+          Load Sample Set
+        </button>
+        <button id="btnEmptyPaste" type="button" class="btn-outline text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg">
+          Paste Text / HTML
+        </button>
+      </div>
+    </div>
+
+    <!-- All Extracted Questions Rendered Together -->
+    <div id="questionList" class="space-y-3" aria-live="polite"></div>
+  </main>
+
+  <!-- =================================================================== -->
+  <!-- FOOTER                                                              -->
+  <!-- =================================================================== -->
+  <footer class="border-t border-[#DDD6C7] bg-[#FAF7F0] mt-10 py-3.5 px-3.5 sm:px-6 text-xs text-[#6E685F]">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5">
+      <span>MCQ Selection Studio • 100% Local Browser Processing • Full UTF-8 Devanagari &amp; Latin Support</span>
+      <span id="storageStatusText" class="font-medium">Local session ready</span>
+    </div>
+  </footer>
+
+  <!-- =================================================================== -->
+  <!-- MODAL 1: INDIVIDUAL QUESTION EDITOR (UPPER-LEFT PENCIL OR ADD)      -->
+  <!-- =================================================================== -->
+  <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-2.5 sm:p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="bg-white border border-[#DDD6C7] rounded-xl max-w-2xl w-full shadow-xl overflow-hidden my-auto max-h-[94vh] flex flex-col">
+      <!-- Modal Header -->
+      <div class="px-4 sm:px-6 py-3.5 border-b border-[#DDD6C7] flex items-center justify-between bg-[#FAF7F0]">
+        <div>
+          <h3 id="editModalTitle" class="text-base font-bold text-[#1C1B18]">Edit Question</h3>
+          <p id="editModalMeta" class="text-xs text-[#6E685F]">Supports Hindi (Devanagari), English, math symbols, and inline HTML</p>
+        </div>
+        <button id="btnCloseEditModal" type="button" class="p-1.5 rounded-lg text-[#6E685F] hover:bg-[#EFEAE0]" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+        <!-- Review Alert Notice -->
+        <div id="editReviewNotice" class="hidden p-3 rounded-lg bg-[#FEF4E2] border border-[#E6B86A] text-xs text-[#8A5307]">
+          <strong>Review Note:</strong> <span id="editReviewReasonText"></span>
+        </div>
+
+        <!-- Question Statement -->
+        <div>
+          <label for="editQuestionText" class="block text-xs font-bold uppercase tracking-wider text-[#6E685F] mb-1.5">
+            Question Statement *
+          </label>
+          <textarea id="editQuestionText" rows="3" class="mcq-content w-full p-3 text-sm bg-white border border-[#C6BFAF] rounded-lg focus:outline-none focus:border-[#C84B31]" placeholder="Enter question statement in Hindi, English, or mixed script (inline tags like <b>, <sub>, <sup>, <img> are preserved)..."></textarea>
+        </div>
+
+        <!-- Answer Options -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-bold uppercase tracking-wider text-[#6E685F]">
+              Answer Options
+            </label>
+            <button id="btnAddOptionRow" type="button" class="text-xs font-semibold text-[#C84B31] hover:underline">
+              + Add Option
+            </button>
+          </div>
+          <div id="editOptionsContainer" class="space-y-2"></div>
+        </div>
+
+        <!-- Correct Answer Controls -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="editCorrectSelect" class="block text-xs font-bold uppercase tracking-wider text-[#6E685F] mb-1.5">
+              Correct Option
+            </label>
+            <select id="editCorrectSelect" class="w-full px-3 py-2 text-sm bg-white border border-[#C6BFAF] rounded-lg focus:outline-none focus:border-[#C84B31]">
+              <option value="">Not specified</option>
+            </select>
+          </div>
+          <div>
+            <label for="editCorrectCustom" class="block text-xs font-bold uppercase tracking-wider text-[#6E685F] mb-1.5">
+              Custom Answer Text (Optional)
+            </label>
+            <input id="editCorrectCustom" type="text" placeholder="Used only if no option letter matches" class="mcq-content w-full px-3 py-2 text-sm bg-white border border-[#C6BFAF] rounded-lg focus:outline-none focus:border-[#C84B31]">
+          </div>
+        </div>
+
+        <!-- Explanation -->
+        <div>
+          <label for="editExplanationText" class="block text-xs font-bold uppercase tracking-wider text-[#6E685F] mb-1.5">
+            Explanation (Optional)
+          </label>
+          <textarea id="editExplanationText" rows="3" class="mcq-content w-full p-3 text-sm bg-white border border-[#C6BFAF] rounded-lg focus:outline-none focus:border-[#C84B31]" placeholder="Enter answer explanation or solution steps..."></textarea>
+        </div>
+
+        <!-- Clear Needs Review Flag -->
+        <label class="inline-flex items-center gap-2 text-xs font-medium text-[#6E685F] cursor-pointer select-none">
+          <input id="editClearReviewFlag" type="checkbox" class="studio-checkbox" checked>
+          <span>Mark "Needs Review" status as resolved when saving</span>
+        </label>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-4 sm:px-6 py-3 border-t border-[#DDD6C7] bg-[#FAF7F0] flex items-center justify-end gap-2.5">
+        <button id="btnCancelEdit" type="button" class="btn-outline text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg">
+          Cancel
+        </button>
+        <button id="btnSaveEdit" type="button" class="btn-primary text-xs sm:text-sm font-semibold px-5 py-2 rounded-lg">
+          Save Changes
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL 2: PASTE RAW TEXT OR HTML                                     -->
+  <!-- =================================================================== -->
+  <div id="pasteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-2.5 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="pasteModalTitle">
+    <div class="bg-white border border-[#DDD6C7] rounded-xl max-w-2xl w-full shadow-xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="px-5 py-3.5 border-b border-[#DDD6C7] bg-[#FAF7F0] flex items-center justify-between">
+        <h3 id="pasteModalTitle" class="text-base font-bold text-[#1C1B18]">Paste Raw Text or HTML</h3>
+        <button id="btnClosePasteModal" type="button" class="p-1.5 rounded-lg text-[#6E685F] hover:bg-[#EFEAE0]" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3 overflow-y-auto">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <div class="flex-1">
+            <label for="pasteSourceName" class="block text-xs font-semibold text-[#6E685F] mb-1">Source Label</label>
+            <input id="pasteSourceName" type="text" value="Pasted_Questions.txt" class="w-full px-3 py-1.5 text-sm border border-[#C6BFAF] rounded-lg focus:outline-none focus:border-[#C84B31]">
+          </div>
+          <div>
+            <label for="pasteFormatType" class="block text-xs font-semibold text-[#6E685F] mb-1">Input Format</label>
+            <select id="pasteFormatType" class="w-full px-3 py-1.5 text-sm border border-[#C6BFAF] rounded-lg bg-white focus:outline-none focus:border-[#C84B31]">
+              <option value="auto">Auto-Detect (TXT / HTML)</option>
+              <option value="txt">Plain Text (.txt)</option>
+              <option value="html">HTML Markup (.html)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="pasteTextarea" class="block text-xs font-semibold text-[#6E685F] mb-1">MCQ Content (Hindi, English, or Mixed)</label>
+          <textarea id="pasteTextarea" rows="10" class="mcq-content w-full p-3 text-sm border border-[#C6BFAF] rounded-lg focus:outline-none focus:border-[#C84B31]" placeholder="Paste numbered Hindi or English questions, options (A/B/C/D), answers, and explanations here..."></textarea>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-[#DDD6C7] bg-[#FAF7F0] flex justify-end gap-2">
+        <button id="btnCancelPaste" type="button" class="btn-outline text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg">Cancel</button>
+        <button id="btnExtractPaste" type="button" class="btn-primary text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg">Extract Questions</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL 3: EXPORT PREVIEW MODAL (STANDALONE HTML & UTF-8 TXT)         -->
+  <!-- =================================================================== -->
+  <div id="previewModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-2.5 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="previewModalTitle">
+    <div class="bg-white border border-[#DDD6C7] rounded-xl max-w-4xl w-full shadow-xl overflow-hidden flex flex-col h-[88vh]">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-[#DDD6C7] bg-[#FAF7F0] flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 id="previewModalTitle" class="text-base font-bold text-[#1C1B18]">Export Preview</h3>
+          <p id="previewSubtitle" class="text-xs text-[#6E685F]">Selected questions sequentially renumbered</p>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-[#1C1B18] mr-1 cursor-pointer select-none">
+            <input id="chkExportIncludeAnswers" type="checkbox" class="studio-checkbox" checked>
+            <span>Include Answers &amp; Explanations</span>
+          </label>
+
+          <div class="inline-flex rounded-lg border border-[#C6BFAF] bg-white p-0.5">
+            <button id="tabPreviewHTML" type="button" class="px-3 py-1 text-xs font-semibold rounded-md bg-[#C84B31] text-white">HTML Preview</button>
+            <button id="tabPreviewTXT" type="button" class="px-3 py-1 text-xs font-medium rounded-md text-[#6E685F]">TXT Format</button>
+          </div>
+
+          <button id="btnClosePreviewModal" type="button" class="p-1.5 rounded-lg text-[#6E685F] hover:bg-[#EFEAE0]" aria-label="Close preview">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-hidden bg-[#F5F1E8] p-3 sm:p-4">
+        <iframe id="previewHtmlFrame" title="HTML Export Preview" class="w-full h-full bg-white border border-[#DDD6C7] rounded-lg"></iframe>
+        <pre id="previewTxtPre" class="hidden w-full h-full overflow-auto bg-white border border-[#DDD6C7] rounded-lg p-4 text-xs sm:text-sm mcq-content whitespace-pre-wrap text-[#1C1B18]"></pre>
+      </div>
+
+      <div class="px-4 sm:px-5 py-3 border-t border-[#DDD6C7] bg-[#FAF7F0] flex flex-wrap items-center justify-between gap-2">
+        <button id="btnCopyTxtPreview" type="button" class="btn-outline text-xs font-semibold px-3 py-2 rounded-lg">
+          Copy Plain Text
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="btnModalDownloadTXT" type="button" class="btn-outline text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg">
+            Download .TXT
+          </button>
+          <button id="btnModalDownloadHTML" type="button" class="btn-primary text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg">
+            Download .HTML
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL 4: CONFIRMATION DIALOG (NO NATIVE ALERT / CONFIRM)            -->
+  <!-- =================================================================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="bg-white border border-[#DDD6C7] rounded-xl max-w-md w-full shadow-xl overflow-hidden">
+      <div class="p-5">
+        <h3 id="confirmTitle" class="text-base font-bold text-[#1C1B18]">Confirm Permanent Deletion</h3>
+        <p id="confirmMessage" class="text-sm text-[#6E685F] mt-2 mcq-content"></p>
+      </div>
+      <div class="px-5 py-3 bg-[#FAF7F0] border-t border-[#DDD6C7] flex justify-end gap-2">
+        <button id="btnConfirmCancel" type="button" class="btn-outline text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg">Cancel</button>
+        <button id="btnConfirmAccept" type="button" class="text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg bg-[#B42318] text-white hover:bg-[#911B12] transition-colors">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- =================================================================== -->
+  <!-- APPLICATION LOGIC (100% LOCAL VANILLA JS, UTF-8 SAFE, INDEXEDDB)    -->
+  <!-- =================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -------------------------------------------------------------------
+       * 1. APPLICATION STATE & CONSTANTS
+       * ------------------------------------------------------------------- */
+      const DB_NAME = 'MCQSelectionStudioDB';
+      const DB_VERSION = 1;
+      const STORE_NAME = 'workspace';
+
+      const state = {
+        questions: [],
+        searchQuery: '',
+        statusFilter: 'all', // 'all' | 'selected' | 'unselected' | 'review' | 'duplicate'
+        sourceFilter: 'ALL',
+        exportIncludeAnswers: true,
+        editingId: null,
+        isCreatingNew: false,
+        dragSourceId: null,
+        confirmCallback: null
+      };
+
+      // Devanagari digits (०-९) -> ASCII digits (0-9) for parsing Hindi question numbers & ranges
+      const DEVANAGARI_DIGIT_MAP = {
+        '\u0966': '0', '\u0967': '1', '\u0968': '2', '\u0969': '3', '\u096A': '4',
+        '\u096B': '5', '\u096C': '6', '\u096D': '7', '\u096E': '8', '\u096F': '9'
+      };
+
+      // Common Hindi option letters mapped to canonical A/B/C/D/E for structured option handling
+      const HINDI_OPT_MAP = {
+        '\u0915': 'A', // क
+        '\u0916': 'B', // ख
+        '\u0917': 'C', // ग
+        '\u0918': 'D', // घ
+        '\u0919': 'E', // ङ
+        '\u0905': 'A', // अ
+        '\u092C': 'B', // ब
+        '\u0938': 'C', // स
+        '\u0926': 'D', // द
+        '\u0907': 'E'  // इ
+      };
+
+      const STANDARD_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+      /* -------------------------------------------------------------------
+       * 2. UNICODE & RICH HTML SANITIZATION HELPERS
+       * ------------------------------------------------------------------- */
+      function toAsciiDigits(str) {
+        if (!str) return '';
+        return String(str).replace(/[\u0966-\u096F]/g, ch => DEVANAGARI_DIGIT_MAP[ch] || ch);
+      }
+
+      function containsDevanagari(str) {
+        return /[\u0900-\u097F]/.test(str || '');
+      }
+
+      function generateId() {
+        return 'mcq_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      }
+
+      function escapeHtml(unsafe) {
+        if (unsafe == null) return '';
+        return String(unsafe)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      // Preserve inline formatting (<b>, <strong>, <i>, <em>, <u>, <sub>, <sup>, <code>, <br>, <img>) and Unicode
+      function sanitizeRichHtml(dirtyHtml) {
+        if (!dirtyHtml) return '';
+        const parser = new DOMParser();
+        const doc = parser.parseFromString('<div>' + dirtyHtml + '</div>', 'text/html');
+        const root = doc.body.firstChild;
+        if (!root) return '';
+
+        const allowedTags = new Set([
+          'B', 'STRONG', 'I', 'EM', 'U', 'SUB', 'SUP', 'BR', 'CODE', 'SPAN', 'IMG', 'MARK', 'SMALL'
+        ]);
+        const blockBreakTags = new Set([
+          'P', 'DIV', 'LI', 'TR', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE'
+        ]);
+
+        function cleanNode(node) {
+          if (node.nodeType === Node.TEXT_NODE) {
+            return escapeHtml(node.nodeValue);
+          }
+          if (node.nodeType !== Node.ELEMENT_NODE) {
+            return '';
+          }
+          const tag = node.tagName.toUpperCase();
+          if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'IFRAME' || tag === 'OBJECT') {
+            return '';
+          }
+          if (tag === 'BR') {
+            return '<br>';
+          }
+          if (tag === 'IMG') {
+            const src = node.getAttribute('src') || '';
+            if (!src || /^\s*javascript:/i.test(src)) return '';
+            const alt = escapeHtml(node.getAttribute('alt') || 'diagram');
+            return `<img src="${escapeHtml(src)}" alt="${alt}" loading="lazy">`;
+          }
+
+          let inner = '';
+          for (const child of node.childNodes) {
+            inner += cleanNode(child);
+          }
+
+          if (allowedTags.has(tag)) {
+            const lower = tag.toLowerCase();
+            return `<${lower}>${inner}</${lower}>`;
+          }
+          if (blockBreakTags.has(tag)) {
+            return inner ? inner + '<br>' : '';
+          }
+          return inner;
+        }
+
+        let result = '';
+        for (const child of root.childNodes) {
+          result += cleanNode(child);
+        }
+
+        return result
+          .replace(/^(?:\s*<br>\s*)+/gi, '')
+          .replace(/(?:\s*<br>\s*)+$/gi, '')
+          .replace(/(?:<br>\s*){3,}/gi, '<br><br>')
+          .trim();
+      }
+
+      function plainTextToSafeHtml(text) {
+        if (!text) return '';
+        return escapeHtml(text).replace(/\r?\n/g, '<br>').trim();
+      }
+
+      function htmlToPlainText(html) {
+        if (!html) return '';
+        const withBreaks = String(html).replace(/<br\s*\/?>/gi, '\n');
+        const doc = new DOMParser().parseFromString(withBreaks, 'text/html');
+        return (doc.body.textContent || '').replace(/\n{3,}/g, '\n\n').trim();
+      }
+
+      function normalizeOptionKey(rawToken) {
+        if (!rawToken) return '';
+        const cleaned = rawToken.trim().replace(/^[\(\[\{]|[\)\]\}\.\:\-]$/g, '').trim();
+        if (!cleaned) return '';
+        if (HINDI_OPT_MAP[cleaned]) return HINDI_OPT_MAP[cleaned];
+        const ascii = toAsciiDigits(cleaned);
+        if (/^[A-Ha-h]$/.test(ascii)) return ascii.toUpperCase();
+        if (/^[1-8]$/.test(ascii)) return STANDARD_LABELS[parseInt(ascii, 10) - 1] || '';
+        return '';
+      }
+
+      // Compute normalized fingerprint ignoring numbering/punctuation to detect duplicate questions
+      function computeFingerprint(questionHtml) {
+        const plain = htmlToPlainText(questionHtml).normalize('NFC').toLowerCase();
+        return toAsciiDigits(plain)
+          .replace(/[^\u0900-\u097Fa-z0-9]/g, '')
+          .slice(0, 240);
+      }
+
+      function refreshDuplicateFlags() {
+        const counts = new Map();
+        for (const q of state.questions) {
+          const fp = computeFingerprint(q.questionHtml);
+          q._fp = fp;
+          if (fp.length >= 10) {
+            counts.set(fp, (counts.get(fp) || 0) + 1);
+          }
+        }
+        const seenFirst = new Set();
+        for (const q of state.questions) {
+          if (q._fp && counts.get(q._fp) > 1) {
+            q.isDuplicate = true;
+            q.isDuplicateCopy = seenFirst.has(q._fp);
+            seenFirst.add(q._fp);
+          } else {
+            q.isDuplicate = false;
+            q.isDuplicateCopy = false;
+          }
+        }
+      }
+
+      /* -------------------------------------------------------------------
+       * 3. BILINGUAL JAVASCRIPT EXTRACTION ENGINE (TXT & HTML)
+       * ------------------------------------------------------------------- */
+
+      // Matches Hindi & English question numbering prefixes (प्रश्न 1., प्र. २, Question 3., Q.4, 5., (५))
+      const QUESTION_START_REGEX = new RegExp(
+        '^\\s*(?:' +
+          '(?:प्रश्न\\s*संख्या|प्रश्न\\s*क्र(?:मांक)?\\.?|प्रश्न|प्र\\.|Question\\s*No\\.?|Question|Ques\\.?|Q\\.?)' +
+          '\\s*[#:\\-]?\\s*[\\(\\[]?([0-9\\u0966-\\u096F]+)[\\)\\]]?\\s*[\\.\\:\\-\\)\\]]?\\s*' +
+          '|' +
+          '[\\(\\[]?([0-9\\u0966-\\u096F]{1,4})[\\)\\]\\.\\:]\\s+' +
+        ')(.+)$',
+        'i'
+      );
+
+      // Header-only question number on its own line (e.g. "Question 12" or "प्रश्न ५")
+      const QUESTION_HEADER_ONLY_REGEX = /^\s*(?:प्रश्न\s*संख्या|प्रश्न\s*क्र\.?|प्रश्न|प्र\.|Question\s*No\.?|Question|Ques\.?|Q\.?)\s*[#:\-]?\s*[\(\[]?([0-9\u0966-\u096F]+)[\)\]]?\s*[\.\:\-]?\s*$/i;
+
+      // Single option line: A. / (A) / a) / [B] / 1) / क. / (ख) / अ)
+      const OPTION_LINE_REGEX = /^\s*(?:[\(\[\{]\s*([A-Ea-e1-5\u0915-\u0919\u0905\u092C\u0938\u0926])\s*[\)\]\}]|([A-Ea-e\u0915-\u0919\u0905\u092C\u0938\u0926])\s*[\.\)\]\:])\s+(.+)$/;
+
+      // Answer labels in Hindi & English
+      const ANSWER_LINE_REGEX = /^\s*(?:सही\s*उत्तर|सही\s*विकल्प|उत्तर\s*कुंजी|उत्तर|अभीष्ट\s*उत्तर|Correct\s*Answer|Correct\s*Option|Right\s*Answer|Answer|Ans\.?)\s*[\:\-\–\—\=\>]\s*(.+)$/i;
+
+      // Trailing bracketed answer e.g. [Answer: B] or (उत्तर: क)
+      const BRACKET_ANSWER_REGEX = /[\(\[]\s*(?:सही\s*उत्तर|उत्तर|Correct\s*Answer|Answer|Ans\.?)\s*[\:\-\=]\s*([^\)\]]+)[\)\]]/i;
+
+      // Explanation labels in Hindi & English
+      const EXPLANATION_LINE_REGEX = /^\s*(?:व्याख्या|स्पष्टीकरण|विवरण|हल|संकेत|Explanation|Exp\.?|Solution|Sol\.?|Rationale|Note)\s*[\:\-\–\—\=]\s*(.*)$/i;
+
+      // Split multiple options appearing on the same line: "(A) Opt1   (B) Opt2   (C) Opt3   (D) Opt4"
+      function trySplitInlineOptions(line) {
+        const inlinePattern = /(?:^|\s{1,}|;|\|)(?:[\(\[]\s*([A-Ea-e\u0915-\u0919\u0905\u092C\u0938\u0926])\s*[\)\]]|([A-Ea-e\u0915-\u0919\u0905\u092C\u0938\u0926])[\.\)])\s+/g;
+        const matches = [];
+        let match;
+        while ((match = inlinePattern.exec(line)) !== null) {
+          const rawKey = match[1] || match[2];
+          if (matches.length === 0 && match.index > 2) {
+            return null;
+          }
+          matches.push({
+            key: normalizeOptionKey(rawKey),
+            matchStart: match.index,
+            contentStart: match.index + match[0].length
+          });
+        }
+        if (matches.length < 2) return null;
+
+        const extracted = [];
+        for (let i = 0; i < matches.length; i++) {
+          const start = matches[i].contentStart;
+          const end = i + 1 < matches.length ? matches[i + 1].matchStart : line.length;
+          const text = line.slice(start, end).trim();
+          extracted.push({ label: matches[i].key, text });
+        }
+        return extracted;
+      }
+
+      function resolveAnswerKey(rawAnsStr, options) {
+        if (!rawAnsStr) return { key: '', rawText: '' };
+        const cleaned = rawAnsStr.trim();
+
+        const tokenMatch = cleaned.match(/^(?:विकल्प|ऑप्शन|Option)?\s*[\(\[\{]?\s*([A-Ha-h\u0915-\u0919\u0905\u092C\u0938\u09261-6])\s*[\)\]\}\.\:\-]?(?:\s|$)/i);
+        if (tokenMatch) {
+          const key = normalizeOptionKey(tokenMatch[1]);
+          if (key && (!options.length || options.some(o => o.label === key))) {
+            return { key, rawText: cleaned };
+          }
+        }
+
+        const normAns = htmlToPlainText(cleaned).toLowerCase().trim();
+        for (const opt of options) {
+          const optPlain = htmlToPlainText(opt.html).toLowerCase().trim();
+          if (optPlain && (optPlain === normAns || normAns === opt.label.toLowerCase())) {
+            return { key: opt.label, rawText: cleaned };
+          }
+        }
+
+        return { key: '', rawText: cleaned };
+      }
+
+      // Build finalized MCQ object with automatic uncertainty flagging (English review reasons)
+      function finalizeQuestionObject(draft, sourceFile, fallbackOrder) {
+        const reviewReasons = [...(draft.reviewReasons || [])];
+
+        const qHtml = draft.isHtml
+          ? sanitizeRichHtml(draft.questionText)
+          : plainTextToSafeHtml(draft.questionText);
+
+        const options = (draft.options || []).map((opt, idx) => ({
+          label: opt.label || STANDARD_LABELS[idx] || String(idx + 1),
+          html: draft.isHtml ? sanitizeRichHtml(opt.text) : plainTextToSafeHtml(opt.text)
+        }));
+
+        const ansResolved = resolveAnswerKey(draft.answerRaw, options);
+        const expHtml = draft.isHtml
+          ? sanitizeRichHtml(draft.explanationText)
+          : plainTextToSafeHtml(draft.explanationText);
+
+        if (!htmlToPlainText(qHtml)) {
+          reviewReasons.push('Missing or unclear question statement');
+        }
+        if (options.length === 0) {
+          reviewReasons.push('No answer options detected');
+        } else if (options.length < 2) {
+          reviewReasons.push('Fewer than 2 answer options detected');
+        }
+        if (draft.answerRaw && !ansResolved.key) {
+          reviewReasons.push(`Extracted answer "${draft.answerRaw}" did not match option labels`);
+        }
+
+        return {
+          id: generateId(),
+          originalNumber: draft.originalNumber || String(fallbackOrder),
+          sourceFile: sourceFile || 'Imported',
+          questionHtml: qHtml || '<em>[Unparsed question block — click Edit to inspect]</em>',
+          options: options,
+          correctOption: ansResolved.key,
+          correctAnswerText: ansResolved.key ? '' : (ansResolved.rawText || ''),
+          explanationHtml: expHtml,
+          selected: true,
+          needsReview: reviewReasons.length > 0,
+          reviewReason: reviewReasons.join(' • '),
+          isDuplicate: false,
+          isDuplicateCopy: false
+        };
+      }
+
+      /* -------------------------------------------------------------------
+       * 3A. LINE-BY-LINE STATE MACHINE PARSER (.TXT & FALLBACK STREAM)
+       * ------------------------------------------------------------------- */
+      function parseTextQuestions(rawText, sourceFile, isRichLines = false) {
+        if (!rawText || !rawText.trim()) return [];
+
+        const cleanedText = rawText.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+        const rawLines = cleanedText.split('\n');
+
+        const results = [];
+        let current = null;
+        let stateMode = 'IDLE'; // 'QUESTION' | 'OPTIONS' | 'ANSWER' | 'EXPLANATION'
+        let orphanLines = [];
+        let pendingHeaderNumber = null;
+
+        function flushCurrent() {
+          if (!current) return;
+          results.push(finalizeQuestionObject(current, sourceFile, results.length + 1));
+          current = null;
+          stateMode = 'IDLE';
+        }
+
+        function startNewQuestion(qNum, initialText, extraReviewReason) {
+          flushCurrent();
+          current = {
+            originalNumber: qNum ? toAsciiDigits(qNum) : String(results.length + 1),
+            questionText: initialText || '',
+            options: [],
+            answerRaw: '',
+            explanationText: '',
+            isHtml: isRichLines,
+            reviewReasons: extraReviewReason ? [extraReviewReason] : []
+          };
+          stateMode = 'QUESTION';
+        }
+
+        for (let i = 0; i < rawLines.length; i++) {
+          const line = rawLines[i];
+          const trimmed = line.trim();
+          const plainTrimmed = isRichLines ? htmlToPlainText(trimmed) : trimmed;
+
+          if (!plainTrimmed) {
+            if (current && stateMode === 'EXPLANATION' && current.explanationText) {
+              current.explanationText += '\n';
+            }
+            continue;
+          }
+
+          // Skip pure separator rules
+          if (/^[\-\=\*\_\~\—]{4,}$/.test(plainTrimmed)) {
+            continue;
+          }
+
+          if (pendingHeaderNumber !== null) {
+            startNewQuestion(pendingHeaderNumber, trimmed);
+            pendingHeaderNumber = null;
+            continue;
+          }
+
+          // 1. Standalone Question Header line
+          const headerOnly = plainTrimmed.match(QUESTION_HEADER_ONLY_REGEX);
+          if (headerOnly) {
+            flushCurrent();
+            pendingHeaderNumber = headerOnly[1];
+            continue;
+          }
+
+          // 2. Answer line
+          const ansMatch = plainTrimmed.match(ANSWER_LINE_REGEX);
+          if (ansMatch && current) {
+            const ansContent = ansMatch[1].trim();
+            const inlineExp = ansContent.match(/^(.*?)\s*(?:\||;|—|--)\s*(?:व्याख्या|स्पष्टीकरण|हल|Explanation|Exp\.?|Solution)\s*[\:\-]\s*(.+)$/i);
+            if (inlineExp) {
+              current.answerRaw = inlineExp[1].trim();
+              current.explanationText = inlineExp[2].trim();
+              stateMode = 'EXPLANATION';
+            } else {
+              current.answerRaw = ansContent;
+              stateMode = 'ANSWER';
+            }
+            continue;
+          }
+
+          // 3. Explanation line
+          const expMatch = plainTrimmed.match(EXPLANATION_LINE_REGEX);
+          if (expMatch && current) {
+            current.explanationText = expMatch[1] ? expMatch[1].trim() : '';
+            stateMode = 'EXPLANATION';
+            continue;
+          }
+
+          // 4. Multiple inline options on one line
+          const inlineOpts = trySplitInlineOptions(plainTrimmed);
+          if (inlineOpts && current) {
+            for (const io of inlineOpts) {
+              current.options.push({ label: io.label, text: io.text });
+            }
+            stateMode = 'OPTIONS';
+            continue;
+          }
+
+          // 5. Single Option line
+          const optMatch = plainTrimmed.match(OPTION_LINE_REGEX);
+          if (optMatch && current) {
+            const rawToken = optMatch[1] || optMatch[2];
+            const isNumericOpt = /^[1-5]$/.test(rawToken);
+            // Guard numeric options like "1)" so they don't collide with numbered questions unless we are inside a question with no options or sequential options
+            if (!isNumericOpt || current.options.length > 0 || stateMode === 'QUESTION') {
+              const optKey = normalizeOptionKey(rawToken);
+              let optBody = optMatch[3].trim();
+              if (isRichLines) {
+                optBody = trimmed.replace(/^\s*(?:[\(\[\{]\s*[A-Ea-e1-5\u0915-\u0919\u0905\u092C\u0938\u0926]\s*[\)\]\}]|[A-Ea-e\u0915-\u0919\u0905\u092C\u0938\u0926]\s*[\.\)\]\:])\s*/, '');
+              }
+              const trailingAns = optBody.match(BRACKET_ANSWER_REGEX);
+              if (trailingAns && !current.answerRaw) {
+                current.answerRaw = trailingAns[1].trim();
+                optBody = optBody.replace(BRACKET_ANSWER_REGEX, '').trim();
+              }
+              current.options.push({ label: optKey, text: optBody });
+              stateMode = 'OPTIONS';
+              continue;
+            }
+          }
+
+          // 6. Question Start line
+          const qMatch = plainTrimmed.match(QUESTION_START_REGEX);
+          if (qMatch) {
+            const qNum = qMatch[1] || qMatch[2];
+            const hasExplicitKeyword = /^\s*(?:प्रश्न|प्र\.|Question|Ques|Q\.?)/i.test(plainTrimmed);
+            const canStartNew =
+              !current ||
+              hasExplicitKeyword ||
+              current.options.length >= 2 ||
+              stateMode === 'ANSWER' ||
+              stateMode === 'EXPLANATION';
+
+            if (canStartNew) {
+              if (orphanLines.length > 0 && results.length === 0 && !current) {
+                if (orphanLines.length >= 3) {
+                  startNewQuestion('0', orphanLines.join('\n').trim(), 'Unstructured preamble text preserved for review');
+                  flushCurrent();
+                }
+                orphanLines = [];
+              }
+              let statementBody = qMatch[3].trim();
+              if (isRichLines) {
+                statementBody = trimmed.replace(
+                  /^\s*(?:(?:प्रश्न\s*संख्या|प्रश्न\s*क्र(?:मांक)?\.?|प्रश्न|प्र\.|Question\s*No\.?|Question|Ques\.?|Q\.?)\s*[#:\-]?\s*[\(\[]?[0-9\u0966-\u096F]+[\)\]]?\s*[\.\:\-\)\]]?\s*|[\(\[]?[0-9\u0966-\u096F]{1,4}[\)\]\.\:]\s+)/i,
+                  ''
+                );
+              }
+              const bracketAns = statementBody.match(BRACKET_ANSWER_REGEX);
+              startNewQuestion(qNum, statementBody.replace(BRACKET_ANSWER_REGEX, '').trim());
+              if (bracketAns) current.answerRaw = bracketAns[1].trim();
+              continue;
+            }
+          }
+
+          // 7. Unnumbered question boundary cue (Hindi & English)
+          const isStrongQuestionCue = /^(?:निम्नलिखित\s+में\s+से|निम्न\s+में\s+से|सही\s+विकल्प\s+चुनिए|किस\s+|कौन[\-\s]सा|कौन[\-\s]सी|Which\s+of\s+the\s+following|What\s+is\s+|Who\s+among)/i.test(plainTrimmed);
+          if (isStrongQuestionCue && (!current || current.options.length >= 2 || stateMode === 'ANSWER' || stateMode === 'EXPLANATION')) {
+            startNewQuestion(String(results.length + 1), trimmed, 'Unnumbered question boundary inferred automatically');
+            continue;
+          }
+
+          // 8. Continuation lines (never discard extracted text)
+          if (current) {
+            const bracketAns = plainTrimmed.match(BRACKET_ANSWER_REGEX);
+            if (bracketAns && !current.answerRaw && plainTrimmed.replace(BRACKET_ANSWER_REGEX, '').trim() === '') {
+              current.answerRaw = bracketAns[1].trim();
+              stateMode = 'ANSWER';
+              continue;
+            }
+
+            if (stateMode === 'QUESTION') {
+              current.questionText += (isRichLines ? '<br>' : '\n') + trimmed;
+            } else if (stateMode === 'OPTIONS' && current.options.length > 0) {
+              if (current.options.length >= 4 && (/[?？]$/.test(plainTrimmed) || isStrongQuestionCue)) {
+                startNewQuestion(String(results.length + 1), trimmed, 'Uncertain question boundary after 4 options');
+              } else {
+                const lastOpt = current.options[current.options.length - 1];
+                lastOpt.text += (isRichLines ? '<br>' : '\n') + trimmed;
+              }
+            } else if (stateMode === 'EXPLANATION') {
+              current.explanationText += (current.explanationText ? (isRichLines ? '<br>' : '\n') : '') + trimmed;
+            } else if (stateMode === 'ANSWER') {
+              current.explanationText += (current.explanationText ? (isRichLines ? '<br>' : '\n') : '') + trimmed;
+              stateMode = 'EXPLANATION';
+            }
+          } else {
+            orphanLines.push(trimmed);
+          }
+        }
+
+        flushCurrent();
+
+        // Fallback: preserve all paragraphs if file had non-standard structure
+        if (results.length === 0 && orphanLines.length > 0) {
+          const blocks = cleanedText.split(/\n\s*\n+/).map(b => b.trim()).filter(Boolean);
+          blocks.forEach((blk, idx) => {
+            results.push(finalizeQuestionObject({
+              originalNumber: String(idx + 1),
+              questionText: blk,
+              options: [],
+              answerRaw: '',
+              explanationText: '',
+              isHtml: isRichLines,
+              reviewReasons: ['Non-standard question format — flagged for manual review']
+            }, sourceFile, idx + 1));
+          });
+        }
+
+        return results;
+      }
+
+      /* -------------------------------------------------------------------
+       * 3B. DOMPARSER HTML EXTRACTOR
+       * ------------------------------------------------------------------- */
+      function parseHtmlQuestions(rawHtml, sourceFile) {
+        if (!rawHtml || !rawHtml.trim()) return [];
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(rawHtml, 'text/html');
+
+        doc.querySelectorAll('script, style, noscript, nav, footer, header svg').forEach(el => el.remove());
+
+        const containerSelectors = [
+          '.question-card', '.mcq-card', '.mcq-item', '.question-block', '.question-box',
+          '.question-container', '.q-card', '.q-block', '.quiz-question', '[data-question]',
+          'article.question', 'div.question', 'div.mcq', 'section.question'
+        ];
+
+        let containers = [];
+        for (const sel of containerSelectors) {
+          const found = Array.from(doc.querySelectorAll(sel));
+          const topLevel = found.filter(el => !found.some(other => other !== el && other.contains(el)));
+          if (topLevel.length >= 1) {
+            containers = topLevel;
+            break;
+          }
+        }
+
+        if (containers.length === 0) {
+          const topLis = Array.from(doc.querySelectorAll('ol > li')).filter(li => {
+            const txt = (li.textContent || '').trim();
+            return txt.length > 15 && (li.querySelectorAll('li, input[type="radio"], .option').length >= 2 || /[A-D\u0915-\u0918][\.\)]/.test(txt));
+          });
+          if (topLis.length >= 1) containers = topLis;
+        }
+
+        if (containers.length === 0) {
+          const rows = Array.from(doc.querySelectorAll('table tr')).filter(tr => {
+            const txt = (tr.textContent || '').trim();
+            return txt.length > 20 && !tr.querySelector('th');
+          });
+          if (rows.length >= 2) {
+            const sampleText = rows.map(r => r.textContent).join('\n');
+            if (/(?:प्रश्न|Question|Q\.|[A-D][\.\)]|\([A-D]\))/i.test(sampleText)) {
+              containers = rows;
+            }
+          }
+        }
+
+        if (containers.length > 0) {
+          const extracted = [];
+          containers.forEach((container, idx) => {
+            const parsedFromDom = extractSingleDomContainer(container, idx + 1, sourceFile);
+            if (parsedFromDom) extracted.push(parsedFromDom);
+          });
+          if (extracted.length > 0) return extracted;
+        }
+
+        const richLines = extractRichLinesFromBody(doc.body);
+        return parseTextQuestions(richLines.join('\n'), sourceFile, true);
+      }
+
+      function extractSingleDomContainer(el, indexNumber, sourceFile) {
+        const clone = el.cloneNode(true);
+
+        const qStemEl = clone.querySelector('.question-text, .q-text, .q-stem, .stem, .question-title, .prompt, h3, h4');
+        const optEls = Array.from(clone.querySelectorAll('.option, .opt, .choice, ul > li, ol > li, label'));
+        const ansEl = clone.querySelector('.answer, .correct-answer, .ans-line, .ans, [data-answer]');
+        const expEl = clone.querySelector('.explanation, .solution, .exp-line, .exp, .rationale');
+
+        if (qStemEl && optEls.length >= 2) {
+          let detectedCorrect = '';
+          const options = optEls.map((optNode, idx) => {
+            const isCorrectNode =
+              optNode.classList.contains('correct') ||
+              optNode.classList.contains('opt-correct') ||
+              optNode.classList.contains('is-correct') ||
+              optNode.getAttribute('data-correct') === 'true' ||
+              !!optNode.querySelector('input[checked]');
+
+            let rawOptHtml = sanitizeRichHtml(optNode.innerHTML);
+            const plainOpt = htmlToPlainText(rawOptHtml);
+            const prefixMatch = plainOpt.match(/^\s*(?:[\(\[]?\s*([A-Ha-h\u0915-\u0919\u0905\u092C\u0938\u0926])\s*[\)\]\.\:])\s*/);
+            const label = prefixMatch ? normalizeOptionKey(prefixMatch[1]) : (STANDARD_LABELS[idx] || String(idx + 1));
+            rawOptHtml = rawOptHtml.replace(/^\s*(?:<[^>]+>)*\s*(?:[\(\[]?\s*[A-Ha-h\u0915-\u0919\u0905\u092C\u0938\u0926]\s*[\)\]\.\:])\s*(?:<\/[^>]+>)*\s*/i, '');
+
+            if (isCorrectNode && !detectedCorrect) {
+              detectedCorrect = label;
+            }
+            return { label, text: rawOptHtml };
+          });
+
+          let rawQ = sanitizeRichHtml(qStemEl.innerHTML);
+          const numMatch = htmlToPlainText(rawQ).match(/^\s*(?:प्रश्न\s*संख्या|प्रश्न|प्र\.|Question|Q\.?)?\s*[\(\[]?([0-9\u0966-\u096F]+)[\)\]\.\:\-]\s*/i);
+          const origNum = numMatch ? toAsciiDigits(numMatch[1]) : String(indexNumber);
+          rawQ = rawQ.replace(/^\s*(?:<[^>]+>)*\s*(?:प्रश्न\s*संख्या|प्रश्न|प्र\.|Question|Q\.?)?\s*[\(\[]?[0-9\u0966-\u096F]+[\)\]\.\:\-]\s*(?:<\/[^>]+>)*\s*/i, '');
+
+          let answerRaw = detectedCorrect;
+          if (ansEl) {
+            const ansPlain = (ansEl.textContent || '').replace(/^\s*(?:सही\s*उत्तर|उत्तर|Correct\s*Answer|Answer|Ans\.?)\s*[\:\-\=]?\s*/i, '').trim();
+            if (ansPlain) answerRaw = ansPlain;
+          }
+
+          let expRaw = '';
+          if (expEl) {
+            expRaw = sanitizeRichHtml(expEl.innerHTML)
+              .replace(/^\s*(?:<(?:b|strong)>)?\s*(?:व्याख्या|स्पष्टीकरण|हल|Explanation|Exp\.?|Solution)\s*[\:\-\=]?\s*(?:<\/(?:b|strong)>)?\s*/i, '');
+          }
+
+          return finalizeQuestionObject({
+            originalNumber: origNum,
+            questionText: rawQ,
+            options,
+            answerRaw,
+            explanationText: expRaw,
+            isHtml: true,
+            reviewReasons: []
+          }, sourceFile, indexNumber);
+        }
+
+        const lines = extractRichLinesFromBody(clone);
+        if (!lines.length) return null;
+        const subParsed = parseTextQuestions(lines.join('\n'), sourceFile, true);
+        if (subParsed.length === 1) return subParsed[0];
+        return null;
+      }
+
+      function extractRichLinesFromBody(rootNode) {
+        const lines = [];
+        let inlineBuffer = '';
+
+        const blockTags = new Set([
+          'P', 'DIV', 'LI', 'TR', 'ARTICLE', 'SECTION', 'HEADER',
+          'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE', 'DT', 'DD'
+        ]);
+
+        function flushBuffer() {
+          const clean = sanitizeRichHtml(inlineBuffer);
+          if (clean) {
+            const parts = clean.split(/<br\s*\/?>/i);
+            for (const p of parts) {
+              if (p.trim()) lines.push(p.trim());
+            }
+          }
+          inlineBuffer = '';
+        }
+
+        function walk(node) {
+          if (node.nodeType === Node.TEXT_NODE) {
+            inlineBuffer += escapeHtml(node.nodeValue);
+            return;
+          }
+          if (node.nodeType !== Node.ELEMENT_NODE) return;
+
+          const tag = node.tagName.toUpperCase();
+          if (tag === 'SCRIPT' || tag === 'STYLE') return;
+
+          if (tag === 'BR') {
+            flushBuffer();
+            return;
+          }
+          if (tag === 'IMG') {
+            inlineBuffer += sanitizeRichHtml(node.outerHTML);
+            return;
+          }
+          if (tag === 'TD' || tag === 'TH') {
+            for (const child of node.childNodes) walk(child);
+            inlineBuffer += '   ';
+            return;
+          }
+          if (blockTags.has(tag)) {
+            flushBuffer();
+            for (const child of node.childNodes) walk(child);
+            flushBuffer();
+          } else {
+            inlineBuffer += sanitizeRichHtml(node.outerHTML);
+          }
+        }
+
+        walk(rootNode);
+        flushBuffer();
+        return lines;
+      }
+
+      /* -------------------------------------------------------------------
+       * 4. INDEXEDDB LOCAL PERSISTENCE
+       * ------------------------------------------------------------------- */
+      function openStudioDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) {
+            reject(new Error('IndexedDB unavailable'));
+            return;
+          }
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME, { keyPath: 'key' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      let saveTimer = null;
+      function scheduleSaveSession() {
+        const statusEl = document.getElementById('storageStatusText');
+        if (statusEl) statusEl.textContent = 'Saving locally...';
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(async () => {
+          try {
+            const db = await openStudioDB();
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).put({
+              key: 'activeSession',
+              updatedAt: Date.now(),
+              questions: state.questions
+            });
+            tx.oncomplete = () => {
+              if (statusEl) {
+                statusEl.textContent = `Saved locally (${state.questions.length} questions • IndexedDB)`;
+              }
+              db.close();
+            };
+          } catch (_) {
+            if (statusEl) statusEl.textContent = 'In-memory session active';
+          }
+        }, 250);
+      }
+
+      async function restoreSession() {
+        try {
+          const db = await openStudioDB();
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).get('activeSession');
+          req.onsuccess = () => {
+            if (req.result && Array.isArray(req.result.questions) && req.result.questions.length > 0) {
+              state.questions = req.result.questions;
+              refreshDuplicateFlags();
+              updateSourceDropdowns();
+              syncUploadPanelVisibility();
+              renderAll();
+              showToast(`Restored working session (${state.questions.length} questions)`, 'info');
+            }
+            db.close();
+          };
+        } catch (_) {
+          // Safe fallback when IndexedDB is restricted
+        }
+      }
+
+      function syncUploadPanelVisibility() {
+        // Collapse upload dropzone automatically once questions are loaded to keep mobile view compact
+        const uploadSection = document.getElementById('uploadSection');
+        if (state.questions.length > 0) {
+          uploadSection.classList.add('hidden');
+        } else {
+          uploadSection.classList.remove('hidden');
+        }
+      }
+
+      /* -------------------------------------------------------------------
+       * 5. FILTERING, COUNTERS & CONTINUOUS CARD RENDERING (ENGLISH UI)
+       * ------------------------------------------------------------------- */
+      function getFilteredQuestions() {
+        const query = state.searchQuery.trim().normalize('NFC').toLowerCase();
+
+        return state.questions.filter((q, index) => {
+          if (state.statusFilter === 'selected' && !q.selected) return false;
+          if (state.statusFilter === 'unselected' && q.selected) return false;
+          if (state.statusFilter === 'review' && !q.needsReview) return false;
+          if (state.statusFilter === 'duplicate' && !q.isDuplicate) return false;
+
+          if (state.sourceFilter !== 'ALL' && q.sourceFile !== state.sourceFilter) return false;
+
+          if (query) {
+            const qText = htmlToPlainText(q.questionHtml).normalize('NFC').toLowerCase();
+            const optText = q.options.map(o => `${o.label} ${htmlToPlainText(o.html)}`).join(' ').normalize('NFC').toLowerCase();
+            const expText = htmlToPlainText(q.explanationHtml).normalize('NFC').toLowerCase();
+            const numText = `#${index + 1} ${index + 1} ${q.originalNumber || ''}`.toLowerCase();
+            const haystack = `${numText} ${qText} ${optText} ${expText} ${(q.sourceFile || '').toLowerCase()}`;
+            if (!haystack.includes(query)) return false;
+          }
+
+          return true;
+        });
+      }
+
+      function updateCounters() {
+        const total = state.questions.length;
+        let selected = 0;
+        let review = 0;
+        let duplicates = 0;
+
+        for (const q of state.questions) {
+          if (q.selected) selected++;
+          if (q.needsReview) review++;
+          if (q.isDuplicate) duplicates++;
+        }
+
+        document.getElementById('countTotal').textContent = total;
+        document.getElementById('countSelected').textContent = selected;
+        document.getElementById('countExcluded').textContent = total - selected;
+
+        const reviewBadge = document.getElementById('badgeReviewQuick');
+        document.getElementById('countReview').textContent = review;
+        reviewBadge.classList.toggle('hidden', review === 0);
+        reviewBadge.classList.toggle('inline-flex', review > 0);
+
+        const dupBadge = document.getElementById('badgeDupQuick');
+        document.getElementById('countDuplicates').textContent = duplicates;
+        dupBadge.classList.toggle('hidden', duplicates === 0);
+        dupBadge.classList.toggle('inline-flex', duplicates > 0);
+
+        const disableExport = selected === 0;
+        document.getElementById('btnExportHTML').disabled = disableExport;
+        document.getElementById('btnExportTXT').disabled = disableExport;
+        document.getElementById('btnPreviewExport').disabled = disableExport;
+      }
+
+      function updateSourceDropdowns() {
+        const files = Array.from(new Set(state.questions.map(q => q.sourceFile))).filter(Boolean);
+        const filterSelect = document.getElementById('sourceFilterSelect');
+        const bulkSelect = document.getElementById('bulkSourceSelect');
+
+        const currentFilter = state.sourceFilter;
+        filterSelect.innerHTML = '<option value="ALL">All Source Files</option>';
+        bulkSelect.innerHTML = '<option value="">Select source file...</option>';
+
+        files.forEach(fileName => {
+          const count = state.questions.filter(q => q.sourceFile === fileName).length;
+          const opt1 = document.createElement('option');
+          opt1.value = fileName;
+          opt1.textContent = `${fileName} (${count})`;
+          filterSelect.appendChild(opt1);
+
+          const opt2 = document.createElement('option');
+          opt2.value = fileName;
+          opt2.textContent = `${fileName} (${count})`;
+          bulkSelect.appendChild(opt2);
+        });
+
+        if (files.includes(currentFilter)) {
+          filterSelect.value = currentFilter;
+        } else {
+          state.sourceFilter = 'ALL';
+          filterSelect.value = 'ALL';
+        }
+      }
+
+      function renderAll() {
+        updateCounters();
+
+        const emptyState = document.getElementById('emptyState');
+        const listEl = document.getElementById('questionList');
+        const bannerEl = document.getElementById('activeFilterBanner');
+        const bannerText = document.getElementById('activeFilterText');
+
+        if (state.questions.length === 0) {
+          emptyState.classList.remove('hidden');
+          listEl.innerHTML = '';
+          bannerEl.classList.add('hidden');
+          return;
+        }
+
+        emptyState.classList.add('hidden');
+        const filtered = getFilteredQuestions();
+
+        const isFiltering =
+          state.statusFilter !== 'all' ||
+          state.sourceFilter !== 'ALL' ||
+          state.searchQuery.trim() !== '';
+
+        if (isFiltering) {
+          bannerEl.classList.remove('hidden');
+          bannerText.textContent = `Showing ${filtered.length} of ${state.questions.length} questions`;
+        } else {
+          bannerEl.classList.add('hidden');
+        }
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="p-10 text-center bg-white border border-[#DDD6C7] rounded-xl">
+              <p class="text-sm font-bold text-[#1C1B18]">No matching questions found</p>
+              <p class="text-xs text-[#6E685F] mt-1">Try adjusting your search keywords or resetting the active filters.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const globalIndexMap = new Map();
+        state.questions.forEach((q, idx) => globalIndexMap.set(q.id, idx + 1));
+
+        const fragment = document.createDocumentFragment();
+
+        filtered.forEach((q) => {
+          const displayNum = globalIndexMap.get(q.id);
+
+          const card = document.createElement('article');
+          card.className = `mcq-card p-3.5 sm:p-4 ${q.selected ? 'is-selected' : 'is-unselected'} ${q.needsReview ? 'needs-review' : ''}`;
+          card.dataset.id = q.id;
+          card.setAttribute('draggable', !isFiltering ? 'true' : 'false');
+
+          // Answer Options Grid
+          let optionsMarkup = '';
+          if (q.options && q.options.length > 0) {
+            const optItems = q.options.map(opt => {
+              const isCorrect = q.correctOption && opt.label.toUpperCase() === q.correctOption.toUpperCase();
+              const optClasses = isCorrect
+                ? 'bg-[#EEF5F0] border-[#A3C6AD] text-[#1C1B18] font-medium'
+                : 'bg-[#FAF7F0] border-[#E6E0D3] text-[#1C1B18]';
+              const badgeClasses = isCorrect
+                ? 'bg-[#1F5132] text-white'
+                : 'bg-white border border-[#C6BFAF] text-[#6E685F]';
+
+              return `
+                <div class="flex items-start gap-2.5 px-3 py-2 rounded-lg border ${optClasses}">
+                  <span class="w-6 h-6 rounded-md text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${badgeClasses}">
+                    ${escapeHtml(opt.label)}
+                  </span>
+                  <div class="mcq-content text-sm flex-1">${opt.html}</div>
+                </div>
+              `;
+            }).join('');
+            optionsMarkup = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">${optItems}</div>`;
+          } else {
+            optionsMarkup = `
+              <div class="mt-2.5 px-3 py-2 rounded-lg bg-[#FEF4E2] border border-[#E6B86A] text-xs text-[#8A5307]">
+                No options parsed for this item — click the Edit icon in the top-left corner to add or fix options.
+              </div>
+            `;
+          }
+
+          // Answer & Explanation Block (English UI chrome labels; preserves Hindi/English content)
+          const hasAnswer = Boolean(q.correctOption || q.correctAnswerText);
+          const ansDisplay = q.correctOption
+            ? escapeHtml(q.correctOption)
+            : escapeHtml(q.correctAnswerText);
+
+          let metaFooterMarkup = '';
+          if (hasAnswer || q.explanationHtml) {
+            metaFooterMarkup = `
+              <div class="mt-3 pt-2.5 border-t border-[#EAE4D8] space-y-1.5 text-xs sm:text-sm">
+                ${hasAnswer ? `
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-[#1F5132]">Answer:</span>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded bg-[#EEF5F0] text-[#1F5132] font-bold text-xs border border-[#A3C6AD] mcq-content">${ansDisplay}</span>
+                  </div>
+                ` : ''}
+                ${q.explanationHtml ? `
+                  <div class="mcq-content text-[#57524A] bg-[#FAF7F0] px-3 py-2 rounded-lg border border-[#E6E0D3]">
+                    <strong class="text-[#1C1B18] font-semibold">Explanation:</strong> ${q.explanationHtml}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }
+
+          // English Status Badges
+          const badges = [];
+          if (q.needsReview) {
+            badges.push(`<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FEF4E2] text-[#8A5307] border border-[#E6B86A]" title="${escapeHtml(q.reviewReason)}">Needs Review</span>`);
+          }
+          if (q.isDuplicate) {
+            badges.push(`<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[#EFEAE0] text-[#6E685F] border border-[#C6BFAF]">Duplicate</span>`);
+          }
+
+          card.innerHTML = `
+            <!-- Top Card Bar: Mandatory Upper-Left Pencil Edit Icon + Selection Checkbox + #Number + Source Badge + Reorder/Delete -->
+            <div class="flex items-center justify-between gap-2 pb-2.5 mb-2 border-b border-[#EFEAE0]">
+              <div class="flex items-center gap-2 flex-wrap min-w-0">
+                <!-- MANDATORY: Pencil/Edit Icon in Upper-Left Corner -->
+                <button type="button" data-action="edit" data-id="${q.id}"
+                  class="p-1.5 rounded-lg border border-[#DDD6C7] bg-white text-[#6E685F] hover:text-[#C84B31] hover:border-[#C84B31] hover:bg-[#FBF2EF] transition-colors shrink-0"
+                  title="Edit Question" aria-label="Edit Question ${displayNum}">
+                  <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125"/>
+                  </svg>
+                </button>
+
+                <!-- Individual Selection Checkbox + Question Number -->
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none py-0.5 px-1 rounded-md hover:bg-[#EFEAE0]/60">
+                  <input type="checkbox" data-action="toggle-select" data-id="${q.id}" class="studio-checkbox" ${q.selected ? 'checked' : ''} aria-label="Select Question ${displayNum}">
+                  <span class="text-xs sm:text-sm font-bold text-[#1C1B18]">#${displayNum}</span>
+                </label>
+
+                ${q.originalNumber && String(q.originalNumber) !== String(displayNum) ? `
+                  <span class="text-[11px] text-[#8C857B]" title="Original number in source file">(Orig. #${escapeHtml(q.originalNumber)})</span>
+                ` : ''}
+
+                <span class="text-[11px] px-2 py-0.5 rounded-md bg-[#FAF7F0] border border-[#DDD6C7] text-[#6E685F] font-medium max-w-[145px] sm:max-w-[220px] truncate" title="Source: ${escapeHtml(q.sourceFile)}">
+                  ${escapeHtml(q.sourceFile)}
+                </span>
+
+                ${badges.join('')}
+              </div>
+
+              <!-- Right Controls: Touch Up/Down Reorder + Desktop Drag Handle + Delete Button -->
+              <div class="flex items-center gap-0.5 sm:gap-1 shrink-0">
+                ${!isFiltering ? `
+                  <button type="button" data-action="move-up" data-id="${q.id}" class="p-1.5 rounded-md text-[#8C857B] hover:text-[#1C1B18] hover:bg-[#EFEAE0]" title="Move Up" aria-label="Move question up">
+                    <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/>
+                    </svg>
+                  </button>
+                  <button type="button" data-action="move-down" data-id="${q.id}" class="p-1.5 rounded-md text-[#8C857B] hover:text-[#1C1B18] hover:bg-[#EFEAE0]" title="Move Down" aria-label="Move question down">
+                    <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                  </button>
+                  <span class="hidden sm:inline-flex p-1.5 text-[#B5AEA0] cursor-grab active:cursor-grabbing" title="Drag to reorder">
+                    <svg class="w-4 h-4 pointer-events-none" fill="currentColor" viewBox="0 0 20 20">
+                      <path d="M7 4a1 1 0 11-2 0 1 1 0 012 0zm0 6a1 1 0 11-2 0 1 1 0 012 0zm0 6a1 1 0 11-2 0 1 1 0 012 0zm8-12a1 1 0 11-2 0 1 1 0 012 0zm0 6a1 1 0 11-2 0 1 1 0 012 0zm0 6a1 1 0 11-2 0 1 1 0 012 0z"/>
+                    </svg>
+                  </span>
+                ` : ''}
+
+                <button type="button" data-action="delete" data-id="${q.id}"
+                  class="p-1.5 rounded-lg text-[#8C857B] hover:text-[#B42318] hover:bg-[#FDECEC] transition-colors"
+                  title="Delete Question" aria-label="Delete Question ${displayNum}">
+                  <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            ${q.needsReview && q.reviewReason ? `
+              <div class="mb-2.5 px-3 py-1.5 rounded-md bg-[#FEF4E2] border border-[#E6B86A] text-xs text-[#8A5307]">
+                <strong>Review Note:</strong> ${escapeHtml(q.reviewReason)}
+              </div>
+            ` : ''}
+
+            <!-- Question Statement (Full Hindi / English / Mixed Unicode Rendering) -->
+            <div class="mcq-content text-sm sm:text-[15px] text-[#1C1B18] font-medium">
+              ${q.questionHtml}
+            </div>
+
+            <!-- Options -->
+            ${optionsMarkup}
+
+            <!-- Answer & Explanation -->
+            ${metaFooterMarkup}
+          `;
+
+          fragment.appendChild(card);
+        });
+
+        listEl.innerHTML = '';
+        listEl.appendChild(fragment);
+      }
+
+      /* -------------------------------------------------------------------
+       * 6. MULTI-FILE UPLOAD & PWA LAUNCH QUEUE FILE HANDLING
+       * ------------------------------------------------------------------- */
+      function readFileAsUtf8(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (e) => resolve(e.target.result);
+          reader.onerror = () => reject(new Error(`Failed to read ${file.name}`));
+          reader.readAsText(file, 'UTF-8');
+        });
+      }
+
+      async function handleFilesUpload(fileList) {
+        const files = Array.from(fileList || []);
+        if (files.length === 0) return;
+
+        let totalAdded = 0;
+        let reviewCount = 0;
+
+        for (const file of files) {
+          try {
+            const content = await readFileAsUtf8(file);
+            const lowerName = (file.name || '').toLowerCase();
+            const isHtmlFile =
+              lowerName.endsWith('.html') ||
+              lowerName.endsWith('.htm') ||
+              /<(?:!doctype|html|body|div|p|table|ol|ul)\b/i.test(content);
+
+            const extracted = isHtmlFile
+              ? parseHtmlQuestions(content, file.name)
+              : parseTextQuestions(content, file.name, false);
+
+            for (const q of extracted) {
+              state.questions.push(q);
+              totalAdded++;
+              if (q.needsReview) reviewCount++;
+            }
+          } catch (_) {
+            showToast(`Could not read file "${file.name}".`, 'error');
+          }
+        }
+
+        refreshDuplicateFlags();
+        updateSourceDropdowns();
+        syncUploadPanelVisibility();
+        renderAll();
+        scheduleSaveSession();
+
+        if (totalAdded > 0) {
+          const reviewNote = reviewCount > 0 ? ` (${reviewCount} flagged for review)` : '';
+          showToast(`Imported ${totalAdded} questions from ${files.length} file${files.length > 1 ? 's' : ''}${reviewNote}.`, 'success');
+        } else {
+          showToast('No readable content found in the selected file(s).', 'warning');
+        }
+      }
+
+      // Support OS-level PWA file_handlers via LaunchQueue API
+      function setupPwaLaunchQueue() {
+        if ('launchQueue' in window && window.launchQueue && typeof window.launchQueue.setConsumer === 'function') {
+          window.launchQueue.setConsumer(async (launchParams) => {
+            if (!launchParams || !launchParams.files || launchParams.files.length === 0) return;
+            const files = [];
+            for (const handle of launchParams.files) {
+              try {
+                const file = await handle.getFile();
+                if (file) files.push(file);
+              } catch (_) {
+                // Ignore inaccessible handle
+              }
+            }
+            if (files.length > 0) {
+              await handleFilesUpload(files);
+            }
+          });
+        }
+      }
+
+      /* -------------------------------------------------------------------
+       * 7. INDIVIDUAL QUESTION EDITOR (PRESERVES SELECTION STATUS)
+       * ------------------------------------------------------------------- */
+      function openQuestionEditor(questionId) {
+        let q = null;
+        if (questionId) {
+          q = state.questions.find(item => item.id === questionId);
+          if (!q) return;
+          state.editingId = q.id;
+          state.isCreatingNew = false;
+          document.getElementById('editModalTitle').textContent = 'Edit Question';
+          document.getElementById('editModalMeta').textContent = `Source: ${q.sourceFile} • Selection status will remain unchanged`;
+        } else {
+          state.editingId = null;
+          state.isCreatingNew = true;
+          document.getElementById('editModalTitle').textContent = 'Add Question';
+          document.getElementById('editModalMeta').textContent = 'Create a new Hindi, English, or mixed-language MCQ';
+        }
+
+        const reviewNotice = document.getElementById('editReviewNotice');
+        if (q && q.needsReview && q.reviewReason) {
+          reviewNotice.classList.remove('hidden');
+          document.getElementById('editReviewReasonText').textContent = q.reviewReason;
+        } else {
+          reviewNotice.classList.add('hidden');
+        }
+
+        document.getElementById('editQuestionText').value = q ? q.questionHtml.replace(/<br\s*\/?>/gi, '\n') : '';
+        document.getElementById('editExplanationText').value = q ? (q.explanationHtml || '').replace(/<br\s*\/?>/gi, '\n') : '';
+        document.getElementById('editCorrectCustom').value = q ? (q.correctAnswerText || '') : '';
+        document.getElementById('editClearReviewFlag').checked = true;
+
+        const opts = q && q.options.length > 0
+          ? q.options.map(o => ({ label: o.label, text: o.html.replace(/<br\s*\/?>/gi, '\n') }))
+          : [
+              { label: 'A', text: '' },
+              { label: 'B', text: '' },
+              { label: 'C', text: '' },
+              { label: 'D', text: '' }
+            ];
+
+        renderEditorOptionRows(opts, q ? q.correctOption : '');
+
+        const modal = document.getElementById('editModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.getElementById('editQuestionText').focus();
+      }
+
+      function renderEditorOptionRows(optionsArray, selectedCorrectKey) {
+        const container = document.getElementById('editOptionsContainer');
+        container.innerHTML = '';
+
+        optionsArray.forEach((opt, idx) => {
+          const label = STANDARD_LABELS[idx] || String(idx + 1);
+          const row = document.createElement('div');
+          row.className = 'flex items-start gap-2 edit-opt-row';
+          row.innerHTML = `
+            <span class="w-7 h-9 rounded-lg bg-[#FAF7F0] border border-[#C6BFAF] text-xs font-bold flex items-center justify-center shrink-0 text-[#1C1B18]">${label}</span>
+            <input type="text" value="${escapeHtml(opt.text)}" placeholder="Option ${label}"
+              class="mcq-content flex-1 px-3 py-1.5 text-sm bg-white border border-[#C6BFAF] rounded-lg focus:outline-none focus:border-[#C84B31] edit-opt-input">
+            <button type="button" class="p-2 text-[#8C857B] hover:text-[#B42318] rounded-lg hover:bg-[#FDECEC] btn-remove-opt" title="Remove option" aria-label="Remove option ${label}">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          `;
+          row.querySelector('.btn-remove-opt').addEventListener('click', () => {
+            const currentRows = readCurrentEditorOptions();
+            if (currentRows.length <= 2) {
+              showToast('Keeping at least 2 options is recommended.', 'warning');
+            }
+            currentRows.splice(idx, 1);
+            const curAns = document.getElementById('editCorrectSelect').value;
+            renderEditorOptionRows(currentRows, curAns);
+          });
+          container.appendChild(row);
+        });
+
+        syncEditorCorrectDropdown(optionsArray.length, selectedCorrectKey);
+      }
+
+      function readCurrentEditorOptions() {
+        const inputs = Array.from(document.querySelectorAll('#editOptionsContainer .edit-opt-input'));
+        return inputs.map((inp, idx) => ({
+          label: STANDARD_LABELS[idx] || String(idx + 1),
+          text: inp.value
+        }));
+      }
+
+      function syncEditorCorrectDropdown(optionCount, activeValue) {
+        const sel = document.getElementById('editCorrectSelect');
+        sel.innerHTML = '<option value="">Not specified</option>';
+        for (let i = 0; i < optionCount; i++) {
+          const lbl = STANDARD_LABELS[i] || String(i + 1);
+          const optEl = document.createElement('option');
+          optEl.value = lbl;
+          optEl.textContent = `Option ${lbl}`;
+          sel.appendChild(optEl);
+        }
+        if (activeValue && Array.from(sel.options).some(o => o.value === activeValue)) {
+          sel.value = activeValue;
+        }
+      }
+
+      function closeQuestionEditor() {
+        const modal = document.getElementById('editModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        state.editingId = null;
+        state.isCreatingNew = false;
+      }
+
+      function saveQuestionFromEditor() {
+        const rawQuestion = document.getElementById('editQuestionText').value.trim();
+        if (!rawQuestion) {
+          showToast('Question statement cannot be empty.', 'error');
+          document.getElementById('editQuestionText').focus();
+          return;
+        }
+
+        const rawOpts = readCurrentEditorOptions().filter(o => o.text.trim() !== '');
+        const normalizedOpts = rawOpts.map((o, idx) => ({
+          label: STANDARD_LABELS[idx] || String(idx + 1),
+          html: sanitizeRichHtml(o.text.replace(/\r?\n/g, '<br>'))
+        }));
+
+        const selectedKey = document.getElementById('editCorrectSelect').value;
+        const customAns = document.getElementById('editCorrectCustom').value.trim();
+        const rawExp = document.getElementById('editExplanationText').value.trim();
+        const clearReview = document.getElementById('editClearReviewFlag').checked;
+
+        const cleanQHtml = sanitizeRichHtml(rawQuestion.replace(/\r?\n/g, '<br>'));
+        const cleanExpHtml = sanitizeRichHtml(rawExp.replace(/\r?\n/g, '<br>'));
+
+        if (state.isCreatingNew) {
+          const newQ = {
+            id: generateId(),
+            originalNumber: String(state.questions.length + 1),
+            sourceFile: 'Manual_Entry',
+            questionHtml: cleanQHtml,
+            options: normalizedOpts,
+            correctOption: selectedKey,
+            correctAnswerText: selectedKey ? '' : customAns,
+            explanationHtml: cleanExpHtml,
+            selected: true,
+            needsReview: !clearReview && normalizedOpts.length < 2,
+            reviewReason: '',
+            isDuplicate: false,
+            isDuplicateCopy: false
+          };
+          state.questions.unshift(newQ);
+          syncUploadPanelVisibility();
+          showToast('New question added to workspace.', 'success');
+        } else {
+          const target = state.questions.find(item => item.id === state.editingId);
+          if (!target) return;
+          // Editing strictly preserves target.selected
+          target.questionHtml = cleanQHtml;
+          target.options = normalizedOpts;
+          target.correctOption = selectedKey;
+          target.correctAnswerText = selectedKey ? '' : customAns;
+          target.explanationHtml = cleanExpHtml;
+          if (clearReview) {
+            target.needsReview = false;
+            target.reviewReason = '';
+          }
+          showToast('Question changes saved.', 'success');
+        }
+
+        closeQuestionEditor();
+        refreshDuplicateFlags();
+        updateSourceDropdowns();
+        renderAll();
+        scheduleSaveSession();
+      }
+
+      /* -------------------------------------------------------------------
+       * 8. RANGE SELECTION PARSER (SUPPORTS ASCII & DEVANAGARI DIGITS)
+       * ------------------------------------------------------------------- */
+      function parseQuestionRangeSpec(specString, maxCount) {
+        const ascii = toAsciiDigits(specString || '');
+        const indices = new Set();
+        const parts = ascii.split(/[,\s;]+/).filter(Boolean);
+
+        for (const part of parts) {
+          const rangeMatch = part.match(/^(\d+)\s*[\-\–\—]\s*(\d+)$/);
+          if (rangeMatch) {
+            let start = parseInt(rangeMatch[1], 10);
+            let end = parseInt(rangeMatch[2], 10);
+            if (start > end) [start, end] = [end, start];
+            for (let n = Math.max(1, start); n <= Math.min(maxCount, end); n++) {
+              indices.add(n - 1);
+            }
+          } else if (/^\d+$/.test(part)) {
+            const num = parseInt(part, 10);
+            if (num >= 1 && num <= maxCount) {
+              indices.add(num - 1);
+            }
+          }
+        }
+        return indices;
+      }
+
+      function applyRangeSelection(shouldSelect) {
+        const input = document.getElementById('rangeInput').value.trim();
+        if (!input) {
+          showToast('Enter a question range first (e.g. 1-20, 35, 42-50).', 'warning');
+          return;
+        }
+        const matchedIndices = parseQuestionRangeSpec(input, state.questions.length);
+        if (matchedIndices.size === 0) {
+          showToast(`No valid question numbers found between 1 and ${state.questions.length}.`, 'warning');
+          return;
+        }
+        matchedIndices.forEach(idx => {
+          if (state.questions[idx]) state.questions[idx].selected = shouldSelect;
+        });
+        renderAll();
+        scheduleSaveSession();
+        showToast(`${shouldSelect ? 'Selected' : 'Deselected'} ${matchedIndices.size} question${matchedIndices.size > 1 ? 's' : ''} in range.`, 'success');
+      }
+
+      /* -------------------------------------------------------------------
+       * 9. STANDALONE HTML & CLEAN UTF-8 TXT EXPORTERS
+       * ------------------------------------------------------------------- */
+      function getSelectedQuestionsForExport() {
+        return state.questions.filter(q => q.selected);
+      }
+
+      // Resolves exported file content labels based on dropdown setting ("auto" | "en" | "hi")
+      function resolveExportLabelsForQuestion(q, mode) {
+        const useHindi =
+          mode === 'hi' ||
+          (mode === 'auto' && (containsDevanagari(q.questionHtml) || q.options.some(o => containsDevanagari(o.html))));
+
+        return useHindi
+          ? { qLabel: '\u092A\u094D\u0930\u0936\u094D\u0928', ansLabel: '\u0938\u0939\u0940 \u0909\u0924\u094D\u0924\u0930', expLabel: '\u0935\u094D\u092F\u093E\u0916\u094D\u092F\u093E' }
+          : { qLabel: 'Question', ansLabel: 'Correct Answer', expLabel: 'Explanation' };
+      }
+
+      function generateTxtExport() {
+        const selected = getSelectedQuestionsForExport();
+        const mode = document.getElementById('exportLangMode').value;
+        const includeAns = state.exportIncludeAnswers;
+
+        const blocks = selected.map((q, idx) => {
+          const seqNum = idx + 1;
+          const labels = resolveExportLabelsForQuestion(q, mode);
+          const qPlain = htmlToPlainText(q.questionHtml);
+
+          const lines = [`${labels.qLabel} ${seqNum}. ${qPlain}`];
+
+          if (q.options && q.options.length > 0) {
+            lines.push('');
+            for (const opt of q.options) {
+              lines.push(`${opt.label}. ${htmlToPlainText(opt.html)}`);
+            }
+          }
+
+          if (includeAns) {
+            const ansVal = q.correctOption || q.correctAnswerText;
+            if (ansVal) {
+              lines.push('');
+              lines.push(`${labels.ansLabel}: ${ansVal}`);
+            }
+
+            const expPlain = htmlToPlainText(q.explanationHtml);
+            if (expPlain) {
+              lines.push('');
+              lines.push(`${labels.expLabel}: ${expPlain}`);
+            }
+          }
+
+          return lines.join('\n');
+        });
+
+        return blocks.join('\n\n\n');
+      }
+
+      function generateStandaloneHtmlExport() {
+        const selected = getSelectedQuestionsForExport();
+        const mode = document.getElementById('exportLangMode').value;
+        const includeAns = state.exportIncludeAnswers;
+        const docTitle = `Selected MCQ Collection (${selected.length} Questions)`;
+
+        const cardsHtml = selected.map((q, idx) => {
+          const seqNum = idx + 1;
+          const labels = resolveExportLabelsForQuestion(q, mode);
+          const ansVal = q.correctOption || q.correctAnswerText;
+
+          const optionsHtml = (q.options || []).map(opt => {
+            const isCorrect = includeAns && q.correctOption && opt.label.toUpperCase() === q.correctOption.toUpperCase();
+            return `
+              <div class="opt ${isCorrect ? 'opt-correct' : ''}">
+                <span class="opt-key">${escapeHtml(opt.label)}.</span>
+                <div class="opt-body">${opt.html}</div>
+              </div>
+            `;
+          }).join('');
+
+          const answerBlock = (includeAns && (ansVal || q.explanationHtml)) ? `
+            <div class="ans-box">
+              ${ansVal ? `<div class="ans-line"><strong>${labels.ansLabel}:</strong> <span class="ans-badge">${escapeHtml(ansVal)}</span></div>` : ''}
+              ${q.explanationHtml ? `<div class="exp-line"><strong>${labels.expLabel}:</strong> ${q.explanationHtml}</div>` : ''}
+            </div>
+          ` : '';
+
+          return `
+    <article class="q-card">
+      <div class="q-stem"><span class="q-num">${labels.qLabel} ${seqNum}.</span> ${q.questionHtml}</div>
+      ${optionsHtml ? `<div class="opts-grid">${optionsHtml}</div>` : ''}
+      ${answerBlock}
+    </article>`;
+        }).join('\n');
+
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(docTitle)}</title>
+  <style>
+    :root {
+      --bg: #F5F1E8;
+      --card: #FFFFFF;
+      --border: #DDD6C7;
+      --ink: #1C1B18;
+      --muted: #6E685F;
+      --accent: #C84B31;
+      --correct-bg: #EEF5F0;
+      --correct-border: #A3C6AD;
+      --correct-ink: #1F5132;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 1.25rem;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Nirmala UI', 'Mangal', 'Aparajita', system-ui, -apple-system, sans-serif;
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: 860px; margin: 0 auto; }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .top-bar h1 { font-size: 1.25rem; margin: 0; font-weight: 700; }
+    .meta { font-size: 0.84rem; color: var(--muted); }
+    .controls { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    button {
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.45rem 0.85rem;
+      border-radius: 7px;
+      border: 1px solid #C6BFAF;
+      background: #FFFFFF;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:hover { background: #FAF7F0; }
+    .q-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.1rem 1.25rem;
+      margin-bottom: 0.9rem;
+      page-break-inside: avoid;
+    }
+    .q-stem { font-size: 1rem; font-weight: 500; word-break: break-word; }
+    .q-stem img, .opt-body img { max-width: 100%; height: auto; border-radius: 6px; margin: 0.4rem 0; }
+    .q-num { font-weight: 700; color: var(--accent); margin-right: 0.3rem; }
+    .opts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 0.55rem;
+      margin-top: 0.85rem;
+    }
+    .opt {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid #E6E0D3;
+      background: #FAF7F0;
+      font-size: 0.94rem;
+    }
+    body:not(.hide-answers) .opt-correct {
+      background: var(--correct-bg);
+      border-color: var(--correct-border);
+      font-weight: 500;
+    }
+    .opt-key { font-weight: 700; color: var(--ink); flex-shrink: 0; }
+    .ans-box {
+      margin-top: 0.85rem;
+      padding-top: 0.7rem;
+      border-top: 1px dashed var(--border);
+      font-size: 0.9rem;
+    }
+    body.hide-answers .ans-box { display: none; }
+    .ans-badge {
+      display: inline-block;
+      padding: 0.1rem 0.5rem;
+      border-radius: 5px;
+      background: var(--correct-bg);
+      color: var(--correct-ink);
+      border: 1px solid var(--correct-border);
+      font-weight: 700;
+    }
+    .exp-line { margin-top: 0.4rem; color: var(--muted); }
+    @media print {
+      body { background: #FFFFFF; padding: 0; }
+      .controls { display: none; }
+      .q-card { border: 1px solid #D4D4D4; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="top-bar">
+      <div>
+        <h1>${escapeHtml(docTitle)}</h1>
+        <div class="meta">Total Questions: ${selected.length} • UTF-8 Standalone Offline Document</div>
+      </div>
+      <div class="controls">
+        ${includeAns ? '<button type="button" onclick="document.body.classList.toggle(\'hide-answers\')">Toggle Answers</button>' : ''}
+        <button type="button" onclick="window.print()">Print / Save PDF</button>
+      </div>
+    </header>
+    <main>
+${cardsHtml}
+    </main>
+  </div>
+</body>
+</html>`;
+      }
+
+      function downloadBlobFile(contentString, mimeType, extension) {
+        const selected = getSelectedQuestionsForExport();
+        if (selected.length === 0) {
+          showToast('Select at least 1 question before exporting.', 'warning');
+          return;
+        }
+        const dateStamp = new Date().toISOString().slice(0, 10);
+        const filename = `Selected_MCQs_${selected.length}_${dateStamp}.${extension}`;
+        const blob = new Blob([contentString], { type: `${mimeType};charset=utf-8` });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast(`Exported ${selected.length} selected question${selected.length > 1 ? 's' : ''} to ${filename}.`, 'success');
+      }
+
+      /* -------------------------------------------------------------------
+       * 10. DIALOGS & TOAST NOTIFICATIONS (ENGLISH-ONLY)
+       * ------------------------------------------------------------------- */
+      function askConfirmation(title, message, acceptLabel, onAccept) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        document.getElementById('btnConfirmAccept').textContent = acceptLabel || 'Confirm';
+        state.confirmCallback = onAccept;
+        const modal = document.getElementById('confirmModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirmation() {
+        const modal = document.getElementById('confirmModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        state.confirmCallback = null;
+      }
+
+      function showToast(message, variant = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const palette = {
+          success: 'bg-[#1F5132] text-white border-[#163B24]',
+          warning: 'bg-[#FEF4E2] text-[#8A5307] border-[#E6B86A]',
+          error: 'bg-[#FDECEC] text-[#B42318] border-[#F0B4B0]',
+          info: 'bg-[#1C1B18] text-white border-[#3A3833]'
+        };
+        toast.className = `pointer-events-auto px-3.5 py-2.5 rounded-lg border shadow-lg text-xs sm:text-sm font-medium transition-opacity duration-200 ${palette[variant] || palette.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          setTimeout(() => toast.remove(), 220);
+        }, 3200);
+      }
+
+      /* -------------------------------------------------------------------
+       * 11. SAMPLE BILINGUAL MCQ DATASET (CONTENT ONLY: HINDI + ENG + MIXED)
+       * ------------------------------------------------------------------- */
+      function loadSampleBilingualDataset() {
+        const sampleTxt = `प्रश्न 1. निम्नलिखित में से कोशिका का ऊर्जा गृह किसे कहा जाता है?
+
+A. केन्द्रक
+B. माइटोकॉन्ड्रिया
+C. राइबोसोम
+D. गॉल्जी काय
+
+सही उत्तर: B
+व्याख्या: माइटोकॉन्ड्रिया कोशिका में ATP के रूप में ऊर्जा उत्पादन का प्रमुख स्थान है।
+
+Question 2. Which of the following is known as the powerhouse of the cell?
+
+A. Nucleus
+B. Mitochondria
+C. Ribosome
+D. Golgi apparatus
+
+Answer: B
+Explanation: Mitochondria generate most of the chemical energy needed to power the cell's biochemical reactions.
+
+प्रश्न 3. What is the SI unit of Force?
+
+A. न्यूटन (Newton)
+B. जूल (Joule)
+C. वाट (Watt)
+D. पास्कल (Pascal)
+
+सही उत्तर: A
+व्याख्या: Force F = m × a, and its SI unit is Newton (N or kg·m/s²).
+
+प्रश्न ४. भारतीय संविधान के किस अनुच्छेद के अंतर्गत 'समानता का अधिकार' (Right to Equality) प्रदान किया गया है?
+(क) अनुच्छेद 14 से 18
+(ख) अनुच्छेद 19 से 22
+(ग) अनुच्छेद 23 से 24
+(घ) अनुच्छेद 25 से 28
+उत्तर: क
+स्पष्टीकरण: संविधान के भाग-3 में अनुच्छेद 14–18 तक समानता के मूल अधिकार का उल्लेख है।
+
+प्रश्न ५. यदि किसी वृत्त की त्रिज्या r = 7 cm है, तो उसका क्षेत्रफल (πr²) क्या होगा? (π ≈ 22/7)
+(A) 144 cm²   (B) 154 cm²   (C) 132 cm²   (D) 176 cm²
+सही उत्तर: B
+हल: क्षेत्रफल = π × r² = (22/7) × 7 × 7 = 154 cm²।`;
+
+        const sampleHtml = `
+          <div class="question">
+            <p><b>प्रश्न 6.</b> प्रकाश संश्लेषण (Photosynthesis) की रासायनिक अभिक्रिया में कौन-सी गैस मुक्त होती है?<br>
+            <code>6CO<sub>2</sub> + 12H<sub>2</sub>O → C<sub>6</sub>H<sub>12</sub>O<sub>6</sub> + 6O<sub>2</sub>↑ + 6H<sub>2</sub>O</code></p>
+            <ul>
+              <li>A. कार्बन डाइऑक्साइड (CO<sub>2</sub>)</li>
+              <li>B. नाइट्रोजन (N<sub>2</sub>)</li>
+              <li>C. ऑक्सीजन (O<sub>2</sub>)</li>
+              <li>D. हाइड्रोजन (H<sub>2</sub>)</li>
+            </ul>
+            <p class="answer">सही उत्तर: C</p>
+            <p class="explanation">व्याख्या: हरे पौधे सूर्य के प्रकाश की उपस्थिति में जल के अपघटन द्वारा ऑक्सीजन (O<sub>2</sub>) मुक्त करते हैं।</p>
+          </div>
+          <div class="question">
+            <p><b>Question 7.</b> Which of the following is known as the powerhouse of the cell?</p>
+            <ul>
+              <li>A. Nucleus</li>
+              <li>B. Mitochondria</li>
+              <li>C. Ribosome</li>
+              <li>D. Golgi apparatus</li>
+            </ul>
+            <p class="answer">Answer: B</p>
+          </div>
+          <div class="question">
+            <p><b>प्रश्न 8.</b> अरावली पर्वतमाला की सर्वोच्च चोटी कौन-सी है? (Incomplete source example)</p>
+            <ul>
+              <li>A. गुरु शिखर (1722 m)</li>
+            </ul>
+          </div>
+        `;
+
+        const parsedTxt = parseTextQuestions(sampleTxt, 'General_Science_Hindi.txt', false);
+        const parsedHtml = parseHtmlQuestions(sampleHtml, 'Mixed_Bilingual_Paper.html');
+
+        state.questions.push(...parsedTxt, ...parsedHtml);
+        refreshDuplicateFlags();
+        updateSourceDropdowns();
+        syncUploadPanelVisibility();
+        renderAll();
+        scheduleSaveSession();
+        showToast('Loaded 8 sample bilingual MCQs (Hindi, English, Mixed, Math, Duplicate & Needs Review).', 'success');
+      }
+
+      /* -------------------------------------------------------------------
+       * 12. EVENT BINDINGS & DRAG-AND-DROP REORDERING
+       * ------------------------------------------------------------------- */
+      function bindEvents() {
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const uploadSection = document.getElementById('uploadSection');
+
+        document.getElementById('btnToggleUpload').addEventListener('click', () => {
+          uploadSection.classList.toggle('hidden');
+        });
+
+        document.getElementById('btnBrowseFiles').addEventListener('click', (e) => {
+          e.stopPropagation();
+          fileInput.click();
+        });
+
+        dropZone.addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+          handleFilesUpload(e.target.files);
+          fileInput.value = '';
+        });
+
+        ['dragenter', 'dragover'].forEach(evtName => {
+          dropZone.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.add('dropzone-active');
+          });
+        });
+
+        ['dragleave', 'drop'].forEach(evtName => {
+          dropZone.addEventListener(evtName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.remove('dropzone-active');
+          });
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            handleFilesUpload(e.dataTransfer.files);
+          }
+        });
+
+        // Sample Dataset & Paste Modal
+        document.getElementById('btnLoadSample').addEventListener('click', (e) => {
+          e.stopPropagation();
+          loadSampleBilingualDataset();
+        });
+        document.getElementById('btnEmptyLoadSample').addEventListener('click', loadSampleBilingualDataset);
+
+        const openPaste = (e) => {
+          if (e) e.stopPropagation();
+          const m = document.getElementById('pasteModal');
+          m.classList.remove('hidden');
+          m.classList.add('flex');
+          document.getElementById('pasteTextarea').focus();
+        };
+        const closePaste = () => {
+          const m = document.getElementById('pasteModal');
+          m.classList.add('hidden');
+          m.classList.remove('flex');
+        };
+
+        document.getElementById('btnOpenPasteModal').addEventListener('click', openPaste);
+        document.getElementById('btnEmptyPaste').addEventListener('click', openPaste);
+        document.getElementById('btnClosePasteModal').addEventListener('click', closePaste);
+        document.getElementById('btnCancelPaste').addEventListener('click', closePaste);
+
+        document.getElementById('btnExtractPaste').addEventListener('click', () => {
+          const raw = document.getElementById('pasteTextarea').value;
+          if (!raw.trim()) {
+            showToast('Paste question text or HTML before extracting.', 'warning');
+            return;
+          }
+          const srcName = document.getElementById('pasteSourceName').value.trim() || 'Pasted_Questions';
+          const fmt = document.getElementById('pasteFormatType').value;
+          const isHtml = fmt === 'html' || (fmt === 'auto' && /<(?:div|p|ul|ol|li|table|tr|article)\b/i.test(raw));
+          const extracted = isHtml
+            ? parseHtmlQuestions(raw, srcName)
+            : parseTextQuestions(raw, srcName, false);
+
+          state.questions.push(...extracted);
+          document.getElementById('pasteTextarea').value = '';
+          closePaste();
+          refreshDuplicateFlags();
+          updateSourceDropdowns();
+          syncUploadPanelVisibility();
+          renderAll();
+          scheduleSaveSession();
+          showToast(`Extracted ${extracted.length} question${extracted.length > 1 ? 's' : ''}.`, 'success');
+        });
+
+        // Add Manual Question
+        document.getElementById('btnAddManual').addEventListener('click', () => openQuestionEditor(null));
+
+        // Clear Workspace
+        document.getElementById('btnClearWorkspace').addEventListener('click', () => {
+          if (state.questions.length === 0) {
+            showToast('Workspace is already empty.', 'info');
+            return;
+          }
+          askConfirmation(
+            'Clear Entire Workspace?',
+            `Are you sure you want to permanently remove all ${state.questions.length} questions from your current working session?`,
+            'Clear Workspace',
+            () => {
+              state.questions = [];
+              updateSourceDropdowns();
+              syncUploadPanelVisibility();
+              renderAll();
+              scheduleSaveSession();
+              showToast('Workspace cleared.', 'info');
+            }
+          );
+        });
+
+        // Real-time Unicode Search
+        const searchInput = document.getElementById('searchInput');
+        const btnClearSearch = document.getElementById('btnClearSearch');
+        searchInput.addEventListener('input', () => {
+          state.searchQuery = searchInput.value;
+          btnClearSearch.classList.toggle('hidden', !state.searchQuery);
+          renderAll();
+        });
+        btnClearSearch.addEventListener('click', () => {
+          searchInput.value = '';
+          state.searchQuery = '';
+          btnClearSearch.classList.add('hidden');
+          renderAll();
+        });
+
+        // Status Filters
+        function setStatusFilter(filterVal) {
+          state.statusFilter = filterVal;
+          document.querySelectorAll('#statusFilterGroup .filter-tab').forEach(btn => {
+            const active = btn.dataset.filter === filterVal;
+            btn.className = active
+              ? 'filter-tab px-2.5 py-1 text-xs font-semibold rounded-md bg-[#C84B31] text-white'
+              : 'filter-tab px-2.5 py-1 text-xs font-medium rounded-md text-[#6E685F] hover:text-[#1C1B18]';
+          });
+          renderAll();
+        }
+
+        document.getElementById('statusFilterGroup').addEventListener('click', (e) => {
+          const btn = e.target.closest('.filter-tab');
+          if (!btn) return;
+          setStatusFilter(btn.dataset.filter);
+        });
+
+        document.getElementById('badgeReviewQuick').addEventListener('click', () => setStatusFilter('review'));
+        document.getElementById('badgeDupQuick').addEventListener('click', () => setStatusFilter('duplicate'));
+
+        document.getElementById('sourceFilterSelect').addEventListener('change', (e) => {
+          state.sourceFilter = e.target.value;
+          renderAll();
+        });
+
+        document.getElementById('btnResetFilters').addEventListener('click', () => {
+          state.searchQuery = '';
+          searchInput.value = '';
+          btnClearSearch.classList.add('hidden');
+          state.sourceFilter = 'ALL';
+          document.getElementById('sourceFilterSelect').value = 'ALL';
+          setStatusFilter('all');
+        });
+
+        // Toggle Selection Tools Drawer
+        document.getElementById('btnToggleSelectionTools').addEventListener('click', () => {
+          const drawer = document.getElementById('selectionToolsDrawer');
+          drawer.classList.toggle('hidden');
+          drawer.classList.toggle('flex');
+        });
+
+        // Bulk Selection Controls
+        document.getElementById('btnSelectAll').addEventListener('click', () => {
+          const visible = getFilteredQuestions();
+          visible.forEach(q => { q.selected = true; });
+          renderAll();
+          scheduleSaveSession();
+          showToast(`Selected ${visible.length} visible question${visible.length === 1 ? '' : 's'}.`, 'success');
+        });
+
+        document.getElementById('btnDeselectAll').addEventListener('click', () => {
+          const visible = getFilteredQuestions();
+          visible.forEach(q => { q.selected = false; });
+          renderAll();
+          scheduleSaveSession();
+          showToast(`Deselected ${visible.length} visible question${visible.length === 1 ? '' : 's'}.`, 'info');
+        });
+
+        document.getElementById('btnInvertSelection').addEventListener('click', () => {
+          const visible = getFilteredQuestions();
+          visible.forEach(q => { q.selected = !q.selected; });
+          renderAll();
+          scheduleSaveSession();
+          showToast(`Inverted selection across ${visible.length} visible question${visible.length === 1 ? '' : 's'}.`, 'info');
+        });
+
+        document.getElementById('btnDeselectDuplicates').addEventListener('click', () => {
+          let excluded = 0;
+          state.questions.forEach(q => {
+            if (q.isDuplicateCopy && q.selected) {
+              q.selected = false;
+              excluded++;
+            }
+          });
+          renderAll();
+          scheduleSaveSession();
+          showToast(
+            excluded > 0
+              ? `Deselected ${excluded} duplicate copy question${excluded > 1 ? 's' : ''}.`
+              : 'No selected duplicate copies found.',
+            'info'
+          );
+        });
+
+        // Range Selection
+        document.getElementById('btnSelectRange').addEventListener('click', () => applyRangeSelection(true));
+        document.getElementById('btnDeselectRange').addEventListener('click', () => applyRangeSelection(false));
+
+        // Source File Bulk Selection
+        function selectBySourceFile(shouldSelect) {
+          const targetFile = document.getElementById('bulkSourceSelect').value;
+          if (!targetFile) {
+            showToast('Choose a source file from the dropdown first.', 'warning');
+            return;
+          }
+          let count = 0;
+          state.questions.forEach(q => {
+            if (q.sourceFile === targetFile) {
+              q.selected = shouldSelect;
+              count++;
+            }
+          });
+          renderAll();
+          scheduleSaveSession();
+          showToast(`${shouldSelect ? 'Selected' : 'Deselected'} ${count} questions from "${targetFile}".`, 'success');
+        }
+        document.getElementById('btnSelectByFile').addEventListener('click', () => selectBySourceFile(true));
+        document.getElementById('btnDeselectByFile').addEventListener('click', () => selectBySourceFile(false));
+
+        // Card Actions Delegation (Upper-Left Edit, Select Checkbox, Move Up/Down, Delete)
+        const questionList = document.getElementById('questionList');
+        questionList.addEventListener('click', (e) => {
+          const actionEl = e.target.closest('[data-action]');
+          if (!actionEl) return;
+          const action = actionEl.dataset.action;
+          const id = actionEl.dataset.id;
+
+          if (action === 'toggle-select') {
+            const q = state.questions.find(item => item.id === id);
+            if (q) {
+              q.selected = actionEl.checked;
+              renderAll();
+              scheduleSaveSession();
+            }
+          } else if (action === 'edit') {
+            openQuestionEditor(id);
+          } else if (action === 'delete') {
+            const idx = state.questions.findIndex(item => item.id === id);
+            if (idx === -1) return;
+            const previewSnippet = htmlToPlainText(state.questions[idx].questionHtml).slice(0, 95);
+            askConfirmation(
+              `Delete Question #${idx + 1}?`,
+              `"${previewSnippet}${previewSnippet.length >= 95 ? '...' : ''}" — Tip: Uncheck the question instead if you only want to exclude it from export.`,
+              'Delete Permanently',
+              () => {
+                state.questions.splice(idx, 1);
+                refreshDuplicateFlags();
+                updateSourceDropdowns();
+                syncUploadPanelVisibility();
+                renderAll();
+                scheduleSaveSession();
+                showToast('Question permanently deleted.', 'info');
+              }
+            );
+          } else if (action === 'move-up' || action === 'move-down') {
+            const idx = state.questions.findIndex(item => item.id === id);
+            if (idx === -1) return;
+            const swapIdx = action === 'move-up' ? idx - 1 : idx + 1;
+            if (swapIdx < 0 || swapIdx >= state.questions.length) return;
+            const temp = state.questions[idx];
+            state.questions[idx] = state.questions[swapIdx];
+            state.questions[swapIdx] = temp;
+            renderAll();
+            scheduleSaveSession();
+          }
+        });
+
+        // Drag-and-Drop Card Reordering
+        questionList.addEventListener('dragstart', (e) => {
+          const card = e.target.closest('.mcq-card');
+          if (!card || card.getAttribute('draggable') !== 'true') return;
+          state.dragSourceId = card.dataset.id;
+          card.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          try { e.dataTransfer.setData('text/plain', card.dataset.id); } catch (_) {}
+        });
+
+        questionList.addEventListener('dragend', (e) => {
+          const card = e.target.closest('.mcq-card');
+          if (card) card.classList.remove('dragging');
+          questionList.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+          state.dragSourceId = null;
+        });
+
+        questionList.addEventListener('dragover', (e) => {
+          if (!state.dragSourceId) return;
+          e.preventDefault();
+          const overCard = e.target.closest('.mcq-card');
+          questionList.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+          if (overCard && overCard.dataset.id !== state.dragSourceId) {
+            overCard.classList.add('drag-over');
+          }
+        });
+
+        questionList.addEventListener('drop', (e) => {
+          if (!state.dragSourceId) return;
+          e.preventDefault();
+          const targetCard = e.target.closest('.mcq-card');
+          questionList.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+          if (!targetCard || targetCard.dataset.id === state.dragSourceId) return;
+
+          const fromIdx = state.questions.findIndex(q => q.id === state.dragSourceId);
+          const toIdx = state.questions.findIndex(q => q.id === targetCard.dataset.id);
+          if (fromIdx === -1 || toIdx === -1) return;
+
+          const [moved] = state.questions.splice(fromIdx, 1);
+          state.questions.splice(toIdx, 0, moved);
+          state.dragSourceId = null;
+          renderAll();
+          scheduleSaveSession();
+        });
+
+        // Editor Modal Controls
+        document.getElementById('btnAddOptionRow').addEventListener('click', () => {
+          const current = readCurrentEditorOptions();
+          if (current.length >= 8) {
+            showToast('Maximum of 8 options reached.', 'warning');
+            return;
+          }
+          current.push({ label: STANDARD_LABELS[current.length] || '', text: '' });
+          const curAns = document.getElementById('editCorrectSelect').value;
+          renderEditorOptionRows(current, curAns);
+        });
+        document.getElementById('btnSaveEdit').addEventListener('click', saveQuestionFromEditor);
+        document.getElementById('btnCancelEdit').addEventListener('click', closeQuestionEditor);
+        document.getElementById('btnCloseEditModal').addEventListener('click', closeQuestionEditor);
+
+        // Confirmation Modal Controls
+        document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirmation);
+        document.getElementById('btnConfirmAccept').addEventListener('click', () => {
+          const fn = state.confirmCallback;
+          closeConfirmation();
+          if (typeof fn === 'function') fn();
+        });
+
+        // Export & Preview Modal Controls
+        document.getElementById('btnExportHTML').addEventListener('click', () => {
+          downloadBlobFile(generateStandaloneHtmlExport(), 'text/html', 'html');
+        });
+        document.getElementById('btnExportTXT').addEventListener('click', () => {
+          downloadBlobFile(generateTxtExport(), 'text/plain', 'txt');
+        });
+
+        const previewModal = document.getElementById('previewModal');
+        const htmlFrame = document.getElementById('previewHtmlFrame');
+        const txtPre = document.getElementById('previewTxtPre');
+        const tabHtml = document.getElementById('tabPreviewHTML');
+        const tabTxt = document.getElementById('tabPreviewTXT');
+        const chkIncludeAnswers = document.getElementById('chkExportIncludeAnswers');
+
+        function refreshPreviewModalContent() {
+          const selCount = getSelectedQuestionsForExport().length;
+          document.getElementById('previewSubtitle').textContent = `${selCount} selected question${selCount === 1 ? '' : 's'} • Sequentially renumbered 1 to ${selCount}`;
+          htmlFrame.srcdoc = generateStandaloneHtmlExport();
+          txtPre.textContent = generateTxtExport();
+        }
+
+        chkIncludeAnswers.addEventListener('change', () => {
+          state.exportIncludeAnswers = chkIncludeAnswers.checked;
+          if (!previewModal.classList.contains('hidden')) {
+            refreshPreviewModalContent();
+          }
+        });
+
+        document.getElementById('btnPreviewExport').addEventListener('click', () => {
+          if (getSelectedQuestionsForExport().length === 0) {
+            showToast('Select at least 1 question to preview export.', 'warning');
+            return;
+          }
+          refreshPreviewModalContent();
+          previewModal.classList.remove('hidden');
+          previewModal.classList.add('flex');
+        });
+
+        document.getElementById('exportLangMode').addEventListener('change', () => {
+          if (!previewModal.classList.contains('hidden')) {
+            refreshPreviewModalContent();
+          }
+        });
+
+        tabHtml.addEventListener('click', () => {
+          tabHtml.className = 'px-3 py-1 text-xs font-semibold rounded-md bg-[#C84B31] text-white';
+          tabTxt.className = 'px-3 py-1 text-xs font-medium rounded-md text-[#6E685F]';
+          htmlFrame.classList.remove('hidden');
+          txtPre.classList.add('hidden');
+        });
+
+        tabTxt.addEventListener('click', () => {
+          tabTxt.className = 'px-3 py-1 text-xs font-semibold rounded-md bg-[#C84B31] text-white';
+          tabHtml.className = 'px-3 py-1 text-xs font-medium rounded-md text-[#6E685F]';
+          txtPre.classList.remove('hidden');
+          htmlFrame.classList.add('hidden');
+        });
+
+        document.getElementById('btnClosePreviewModal').addEventListener('click', () => {
+          previewModal.classList.add('hidden');
+          previewModal.classList.remove('flex');
+        });
+
+        document.getElementById('btnModalDownloadHTML').addEventListener('click', () => {
+          downloadBlobFile(generateStandaloneHtmlExport(), 'text/html', 'html');
+        });
+
+        document.getElementById('btnModalDownloadTXT').addEventListener('click', () => {
+          downloadBlobFile(generateTxtExport(), 'text/plain', 'txt');
+        });
+
+        document.getElementById('btnCopyTxtPreview').addEventListener('click', () => {
+          const text = generateTxtExport();
+          const tempTa = document.createElement('textarea');
+          tempTa.value = text;
+          tempTa.style.position = 'fixed';
+          tempTa.style.opacity = '0';
+          document.body.appendChild(tempTa);
+          tempTa.select();
+          try {
+            document.execCommand('copy');
+            showToast('Plain text export copied to clipboard.', 'success');
+          } catch (_) {
+            showToast('Clipboard access blocked — use Download .TXT instead.', 'warning');
+          }
+          document.body.removeChild(tempTa);
+        });
+
+        // Escape Key Dismisses Active Modal
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (!document.getElementById('confirmModal').classList.contains('hidden')) closeConfirmation();
+            else if (!document.getElementById('editModal').classList.contains('hidden')) closeQuestionEditor();
+            else if (!document.getElementById('pasteModal').classList.contains('hidden')) closePaste();
+            else if (!previewModal.classList.contains('hidden')) {
+              previewModal.classList.add('hidden');
+              previewModal.classList.remove('flex');
+            }
+          }
+        });
+      }
+
+      /* -------------------------------------------------------------------
+       * 13. BOOTSTRAP STUDIO
+       * ------------------------------------------------------------------- */
+      window.addEventListener('DOMContentLoaded', () => {
+        bindEvents();
+        renderAll();
+        restoreSession();
+        setupPwaLaunchQueue();
+      });
+    })();
+  </script>
+
+  <!-- Service Worker Registration for Offline PWA Support -->
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Service Worker registration skipped:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
