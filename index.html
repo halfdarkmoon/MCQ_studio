@@ -1,0 +1,3032 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#F6F5F0" id="metaThemeColor" />
+  <meta name="description" content="tally. — Minimalist pocket ledger for splitting group expenses." />
+  <title>tally. — Pocket Expense Ledger</title>
+    <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+
+  <!-- Editorial & Tabular Monospace Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS utility layer (configured for custom Braun/Muji stationery tokens) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS — SWISS / MUJI STATIONERY LEDGER (NO AI SLOP)
+       ========================================================================== */
+    :root,
+    [data-theme="light"] {
+      --bg: #F6F5F0;
+      --surface: #FFFFFF;
+      --subtle: #EFECE6;
+      --subtle-hover: #E6E2DA;
+      --ink: #161615;
+      --ink-secondary: #6B6A65;
+      --ink-muted: #9A9890;
+      --border: #E2E0D8;
+      --border-strong: #C8C5BA;
+      --btn-bg: #161615;
+      --btn-text: #F6F5F0;
+      --btn-hover: #2C2C2A;
+      --debt: #C2410C;
+      --debt-bg: #FFF3ED;
+      --debt-border: #F5D0FE00;
+      --credit: #15803D;
+      --credit-bg: #EFFAF3;
+      --danger: #B91C1C;
+      --danger-bg: #FEF2F2;
+      --overlay: rgba(22, 22, 21, 0.42);
+    }
+
+    [data-theme="dark"] {
+      --bg: #111110;
+      --surface: #191917;
+      --subtle: #22221F;
+      --subtle-hover: #2B2B27;
+      --ink: #ECEBE6;
+      --ink-secondary: #96958E;
+      --ink-muted: #63625C;
+      --border: #2B2B28;
+      --border-strong: #3E3E3A;
+      --btn-bg: #ECEBE6;
+      --btn-text: #111110;
+      --btn-hover: #D8D7D0;
+      --debt: #EA580C;
+      --debt-bg: rgba(234, 88, 12, 0.12);
+      --credit: #22C55E;
+      --credit-bg: rgba(34, 197, 94, 0.12);
+      --danger: #EF4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --overlay: rgba(0, 0, 0, 0.68);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    /* Hairline Borders & Surfaces */
+    .ledger-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .ledger-subtle {
+      background-color: var(--subtle);
+      border-radius: 6px;
+    }
+
+    .hairline-b {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hairline-t {
+      border-top: 1px solid var(--border);
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background-color: var(--btn-bg);
+      color: var(--btn-text);
+      border: 1px solid var(--btn-bg);
+      border-radius: 6px;
+      font-weight: 500;
+      transition: background-color 0.12s ease, opacity 0.12s ease, transform 0.06s ease;
+      cursor: pointer;
+    }
+    .btn-primary:hover {
+      background-color: var(--btn-hover);
+    }
+    .btn-primary:active {
+      transform: translateY(0.5px);
+    }
+    .btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background-color: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-weight: 500;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+      cursor: pointer;
+    }
+    .btn-secondary:hover {
+      background-color: var(--subtle);
+      border-color: var(--border-strong);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink-secondary);
+      border: 1px solid transparent;
+      border-radius: 6px;
+      transition: background-color 0.12s ease, color 0.12s ease;
+      cursor: pointer;
+    }
+    .btn-ghost:hover {
+      background-color: var(--subtle);
+      color: var(--ink);
+    }
+
+    .btn-danger {
+      background-color: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid transparent;
+      border-radius: 6px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.12s ease;
+    }
+    .btn-danger:hover {
+      opacity: 0.88;
+    }
+
+    /* Form Inputs */
+    .ledger-input {
+      width: 100%;
+      background-color: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 11px;
+      font-size: 14.5px;
+      outline: none;
+      transition: border-color 0.12s ease;
+    }
+    .ledger-input::placeholder {
+      color: var(--ink-muted);
+    }
+    .ledger-input:focus {
+      border-color: var(--ink);
+    }
+
+    /* Remove native number arrows */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Crisp Custom Square Checkbox */
+    .sq-check {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 3px;
+      background-color: var(--surface);
+      display: inline-grid;
+      place-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.1s ease, border-color 0.1s ease;
+    }
+    .sq-check::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      transform: scale(0);
+      transition: transform 0.1s ease;
+      background-color: var(--btn-text);
+      clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+    }
+    .sq-check:checked {
+      background-color: var(--btn-bg);
+      border-color: var(--btn-bg);
+    }
+    .sq-check:checked::before {
+      transform: scale(1);
+    }
+
+    /* Segmented Control */
+    .segmented {
+      display: grid;
+      background-color: var(--subtle);
+      padding: 3px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      padding: 7px 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      border-radius: 4px;
+      text-align: center;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      background: transparent;
+    }
+    .seg-btn.active {
+      background-color: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      width: 38px;
+      height: 22px;
+      background-color: var(--subtle-hover);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+      flex-shrink: 0;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background-color: var(--ink-secondary);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    .switch.on {
+      background-color: var(--btn-bg);
+      border-color: var(--btn-bg);
+    }
+    .switch.on::after {
+      transform: translateX(16px);
+      background-color: var(--btn-text);
+    }
+
+    /* Modal & Drawer Transitions */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: var(--overlay);
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+    }
+    .backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sheet-modal {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translate(-50%, 100%);
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      background-color: var(--bg);
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-radius: 10px 10px 0 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (min-width: 560px) {
+      .sheet-modal {
+        bottom: auto;
+        top: 50%;
+        transform: translate(-50%, -46%) scale(0.98);
+        opacity: 0;
+        pointer-events: none;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        max-height: 85vh;
+        transition: transform 0.16s ease, opacity 0.16s ease;
+      }
+      .sheet-modal.open {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+    @media (max-width: 559px) {
+      .sheet-modal.open {
+        transform: translate(-50%, 0);
+      }
+    }
+
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      max-width: 370px;
+      background-color: var(--bg);
+      border-left: 1px solid var(--border);
+      z-index: 60;
+      transform: translateX(100%);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+    }
+    .side-drawer.open {
+      transform: translateX(0);
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translate(-50%, 16px);
+      background-color: var(--ink);
+      color: var(--bg);
+      padding: 9px 15px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 80;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center">
+
+  <!-- ========================================================================
+       MAIN CENTERED POCKET LEDGER CONTAINER (MAX 540PX)
+       ======================================================================== -->
+  <div class="w-full max-w-[540px] min-h-screen flex flex-col px-4 pb-12">
+
+    <!-- TOP HEADER BAR -->
+    <header class="pt-4 pb-3 flex items-center justify-between hairline-b gap-2">
+      <!-- Brand + Active Project Switcher -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="font-semibold text-[18px] tracking-tight select-none" style="color: var(--ink);">tally.</span>
+        <span style="color: var(--border-strong);">/</span>
+        <button
+          id="btnProjectSwitcher"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[14px] font-medium btn-secondary truncate max-w-[195px] sm:max-w-[240px]"
+          title="Switch or create project"
+        >
+          <span id="currentProjectName" class="truncate">Badminton</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 opacity-70">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Quick Friends Button & Settings Button -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          id="btnManageFriends"
+          type="button"
+          class="btn-secondary px-2.5 py-1.5 text-[13px] inline-flex items-center gap-1.5"
+          title="Manage friends in this project"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <span>Friends</span>
+          <span id="friendsCountBadge" class="mono text-[11.5px] px-1 rounded" style="background: var(--subtle); color: var(--ink-secondary);">3</span>
+        </button>
+
+        <button
+          id="btnOpenSettings"
+          type="button"
+          class="btn-secondary p-2"
+          aria-label="Settings"
+          title="Settings"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" x2="20" y1="6" y2="6"/>
+            <line x1="4" x2="20" y1="12" y2="12"/>
+            <line x1="4" x2="20" y1="18" y2="18"/>
+            <circle cx="8" cy="6" r="2" fill="var(--surface)"/>
+            <circle cx="16" cy="12" r="2" fill="var(--surface)"/>
+            <circle cx="10" cy="18" r="2" fill="var(--surface)"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- PROJECT SUB-BAR: Friends Roster Line -->
+    <div id="projectRosterBar" class="py-2 flex items-center justify-between text-[12.5px] hairline-b" style="color: var(--ink-secondary);">
+      <div id="rosterNamesList" class="truncate pr-2">Vinay, Mohit, Himanshu</div>
+      <button id="btnNewProjectQuick" type="button" class="shrink-0 underline underline-offset-2 hover:opacity-80" style="color: var(--ink-secondary);">
+        + New project
+      </button>
+    </div>
+
+    <!-- THREE-PART SEGMENTED NAVIGATION TABS -->
+    <nav class="mt-4 mb-4 segmented grid-cols-3" role="tablist" aria-label="Project sections">
+      <button type="button" role="tab" data-tab="expenses" class="seg-btn active" id="tabBtnExpenses">
+        <span>Expenses</span>
+      </button>
+      <button type="button" role="tab" data-tab="balance" class="seg-btn" id="tabBtnBalance">
+        <span>Balance</span>
+        <span id="balanceCountBadge" class="mono text-[11px] px-1.5 py-0.2 rounded hidden" style="background: var(--debt-bg); color: var(--debt);">0</span>
+      </button>
+      <button type="button" role="tab" data-tab="settle" class="seg-btn" id="tabBtnSettle">
+        <span>Settle</span>
+      </button>
+    </nav>
+
+    <!-- ======================================================================
+         TAB 1: EXPENSES (RECORD & LIST)
+         ====================================================================== -->
+    <section id="tabPanelExpenses" class="flex-1 flex flex-col">
+      <!-- Top Action Bar -->
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <button
+          id="btnAddExpense"
+          type="button"
+          class="btn-primary w-full py-2.5 px-4 text-[14px] inline-flex items-center justify-center gap-2"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span>Add Expense</span>
+        </button>
+      </div>
+
+      <!-- Minimal Filter & Search Row (Auto-shown when >= 2 expenses exist) -->
+      <div id="expenseFilterBar" class="mb-3 hidden flex-col gap-2">
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <input
+              id="expenseSearchInput"
+              type="text"
+              placeholder="Filter by reason..."
+              class="ledger-input py-1.5 pl-8 pr-3 text-[13px]"
+            />
+            <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="absolute left-2.5 top-1/2 -translate-y-1/2" style="color: var(--ink-muted);">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+          </div>
+          <select id="expensePersonFilter" class="ledger-input w-auto py-1.5 px-2.5 text-[13px]" style="max-width: 150px;">
+            <option value="all">All people</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Expenses List Container -->
+      <div id="expensesListContainer" class="ledger-card divide-y" style="border-color: var(--border);">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Empty State for Expenses -->
+      <div id="expensesEmptyState" class="hidden ledger-card p-8 text-center">
+        <p class="text-[14.5px] font-medium mb-1" style="color: var(--ink);">No expenses recorded yet</p>
+        <p class="text-[13px] mb-4" style="color: var(--ink-secondary);">Add your first bill and tick who splits it.</p>
+        <button type="button" id="btnAddExpenseEmpty" class="btn-secondary px-3.5 py-1.5 text-[13px]">
+          + Record first expense
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 2: BALANCE (LASER-FOCUSED: WHO NEEDS TO PAY HOW MUCH TO WHOM)
+         ====================================================================== -->
+    <section id="tabPanelBalance" class="hidden flex-1 flex-col">
+      <div class="flex items-center justify-between mb-2.5 px-0.5">
+        <h2 class="text-[12px] font-semibold uppercase tracking-wider" style="color: var(--ink-secondary);">
+          Who needs to pay whom
+        </h2>
+        <span id="balanceModeHint" class="text-[11.5px]" style="color: var(--ink-muted);">Simplified</span>
+      </div>
+
+      <!-- Actionable Debt Lines -->
+      <div id="balanceListContainer" class="ledger-card divide-y" style="border-color: var(--border);">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- All Clear Empty State -->
+      <div id="balanceEmptyState" class="hidden ledger-card py-10 px-6 text-center">
+        <div class="inline-flex items-center justify-center w-8 h-8 rounded-full mb-2.5" style="background: var(--credit-bg); color: var(--credit);">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+        <p class="text-[14.5px] font-medium" style="color: var(--ink);">All clear — nobody owes anything.</p>
+        <p class="text-[12.5px] mt-1" style="color: var(--ink-secondary);">Every recorded expense in this project is settled.</p>
+      </div>
+
+      <!-- Subtle Copy Summary Action -->
+      <div id="balanceFooterActions" class="mt-3 flex items-center justify-end">
+        <button
+          id="btnCopyBalanceSummary"
+          type="button"
+          class="btn-ghost px-2.5 py-1.5 text-[12.5px] inline-flex items-center gap-1.5"
+        >
+          <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+          </svg>
+          <span>Copy Summary</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 3: SETTLE / CLEAR BALANCE (RECORD A -> B PAYMENTS & HISTORY)
+         ====================================================================== -->
+    <section id="tabPanelSettle" class="hidden flex-1 flex-col">
+      <!-- Record Payment Form Card -->
+      <div class="ledger-card p-4 mb-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 id="settleFormTitle" class="text-[13.5px] font-semibold" style="color: var(--ink);">Record a payment</h2>
+          <button id="btnCancelEditSettlement" type="button" class="hidden text-[12px] underline" style="color: var(--ink-secondary);">
+            Cancel edit
+          </button>
+        </div>
+
+        <form id="settleForm" class="space-y-3" novalidate>
+          <input type="hidden" id="settleEditId" value="" />
+
+          <!-- From -> To Selectors -->
+          <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-2 items-end">
+            <div>
+              <label for="settleFromSelect" class="block text-[12px] mb-1 font-medium" style="color: var(--ink-secondary);">From (Who paid)</label>
+              <select id="settleFromSelect" class="ledger-input text-[14px]"></select>
+            </div>
+
+            <div class="hidden sm:flex items-center justify-center pb-2.5 px-1" style="color: var(--ink-muted);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+              </svg>
+            </div>
+
+            <div>
+              <label for="settleToSelect" class="block text-[12px] mb-1 font-medium" style="color: var(--ink-secondary);">To (Paid whom)</label>
+              <select id="settleToSelect" class="ledger-input text-[14px]"></select>
+            </div>
+          </div>
+
+          <!-- Dynamic Helper Pill showing exact active debt between From & To -->
+          <div id="settleDueHelperWrap" class="hidden">
+            <button
+              type="button"
+              id="btnFillDueAmount"
+              class="w-full text-left px-3 py-2 rounded text-[12.5px] flex items-center justify-between transition-opacity hover:opacity-90"
+              style="background: var(--debt-bg); color: var(--debt); border: 1px solid var(--border);"
+            >
+              <span id="settleDueHelperText">Current due: ₹333</span>
+              <span class="font-medium underline">Tap to fill</span>
+            </button>
+          </div>
+
+          <!-- Amount & Conditional Date -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="settleAmountInput" class="block text-[12px] mb-1 font-medium" style="color: var(--ink-secondary);">Amount</label>
+              <div class="relative">
+                <span id="settleCurrencyPrefix" class="mono absolute left-3 top-1/2 -translate-y-1/2 text-[14.5px]" style="color: var(--ink-secondary);">₹</span>
+                <input
+                  id="settleAmountInput"
+                  type="number"
+                  step="any"
+                  min="0"
+                  inputmode="decimal"
+                  placeholder="0"
+                  class="ledger-input mono pl-7 text-[15px] font-medium"
+                  required
+                />
+              </div>
+            </div>
+
+            <div id="settleDateFieldWrap" class="hidden">
+              <label for="settleDateInput" class="block text-[12px] mb-1 font-medium" style="color: var(--ink-secondary);">Date <span style="color: var(--debt);">*</span></label>
+              <input id="settleDateInput" type="date" class="ledger-input mono text-[13.5px]" />
+            </div>
+          </div>
+
+          <!-- Optional 1-line Note -->
+          <div>
+            <label for="settleNoteInput" class="block text-[12px] mb-1 font-medium" style="color: var(--ink-secondary);">Note <span style="color: var(--ink-muted);">(optional)</span></label>
+            <input
+              id="settleNoteInput"
+              type="text"
+              maxlength="80"
+              placeholder="e.g. UPI, Cash, Court transfer"
+              class="ledger-input text-[13.5px]"
+            />
+          </div>
+
+          <p id="settleFormError" class="hidden text-[12.5px]" style="color: var(--danger);"></p>
+
+          <button type="submit" id="btnSubmitSettlement" class="btn-primary w-full py-2.5 text-[14px]">
+            Record Settlement
+          </button>
+        </form>
+      </div>
+
+      <!-- Recorded Settlements History -->
+      <div class="flex items-center justify-between mb-2 px-0.5">
+        <h3 class="text-[12px] font-semibold uppercase tracking-wider" style="color: var(--ink-secondary);">
+          Settlement History
+        </h3>
+        <span id="settlementCountLabel" class="mono text-[11.5px]" style="color: var(--ink-muted);">0 records</span>
+      </div>
+
+      <div id="settlementsListContainer" class="ledger-card divide-y" style="border-color: var(--border);">
+        <!-- Populated by JS -->
+      </div>
+
+      <div id="settlementsEmptyState" class="hidden ledger-card p-6 text-center">
+        <p class="text-[13px]" style="color: var(--ink-secondary);">No direct payments recorded yet.</p>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ========================================================================
+       SHARED BACKDROP
+       ======================================================================== -->
+  <div id="globalBackdrop" class="backdrop"></div>
+
+  <!-- ========================================================================
+       MODAL 1: ADD / EDIT EXPENSE SHEET
+       ======================================================================== -->
+  <div id="expenseModal" class="sheet-modal" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle">
+    <!-- Header -->
+    <div class="px-4 py-3.5 flex items-center justify-between hairline-b shrink-0">
+      <h2 id="expenseModalTitle" class="text-[15px] font-semibold">Add Expense</h2>
+      <div class="flex items-center gap-1.5">
+        <button id="btnDeleteExpense" type="button" class="hidden btn-danger px-2.5 py-1 text-[12.5px]">
+          Delete
+        </button>
+        <button type="button" data-close-modal class="btn-ghost p-1.5" aria-label="Close">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Form Body -->
+    <form id="expenseForm" class="p-4 overflow-y-auto space-y-4 flex-1" novalidate>
+      <input type="hidden" id="expenseEditId" value="" />
+
+      <!-- Reason & Amount -->
+      <div class="grid grid-cols-1 sm:grid-cols-[1.35fr_1fr] gap-3">
+        <div>
+          <label for="expenseReasonInput" class="block text-[12px] font-medium mb-1" style="color: var(--ink-secondary);">Reason</label>
+          <input
+            id="expenseReasonInput"
+            type="text"
+            maxlength="90"
+            placeholder="e.g. Racket, Shuttlecocks"
+            class="ledger-input text-[14.5px]"
+            required
+          />
+        </div>
+
+        <div>
+          <label for="expenseAmountInput" class="block text-[12px] font-medium mb-1" style="color: var(--ink-secondary);">Amount</label>
+          <div class="relative">
+            <span id="expenseCurrencyPrefix" class="mono absolute left-3 top-1/2 -translate-y-1/2 text-[15px]" style="color: var(--ink-secondary);">₹</span>
+            <input
+              id="expenseAmountInput"
+              type="number"
+              step="any"
+              min="0"
+              inputmode="decimal"
+              placeholder="0"
+              class="ledger-input mono pl-7 text-[16px] font-semibold"
+              required
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Conditional Date Input (Strictly hidden when Require Date is OFF) -->
+      <div id="expenseDateFieldWrap" class="hidden">
+        <label for="expenseDateInput" class="block text-[12px] font-medium mb-1" style="color: var(--ink-secondary);">
+          Date <span style="color: var(--debt);">*</span>
+        </label>
+        <input id="expenseDateInput" type="date" class="ledger-input mono text-[13.5px]" />
+      </div>
+
+      <!-- Who Paid (Radio Pills) -->
+      <div>
+        <label class="block text-[12px] font-medium mb-1.5" style="color: var(--ink-secondary);">Who paid</label>
+        <div id="whoPaidContainer" class="flex flex-wrap gap-1.5">
+          <!-- Radio pills injected by JS -->
+        </div>
+      </div>
+
+      <!-- For Whom (Split Checkboxes + Equal/Exact + Select All) -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5 gap-2">
+          <label class="text-[12px] font-medium" style="color: var(--ink-secondary);">For whom (Split bill)</label>
+          <div class="flex items-center gap-2.5">
+            <!-- Subtle Equal | Exact split mode switch -->
+            <div class="inline-flex rounded border p-0.5 text-[11.5px]" style="border-color: var(--border); background: var(--subtle);">
+              <button type="button" id="btnSplitModeEqual" class="px-2 py-0.5 rounded font-medium" style="background: var(--surface); color: var(--ink);">Equal</button>
+              <button type="button" id="btnSplitModeExact" class="px-2 py-0.5 rounded font-medium" style="color: var(--ink-secondary);">Exact</button>
+            </div>
+
+            <button type="button" id="btnToggleSelectAllSplit" class="text-[12px] font-medium underline underline-offset-2" style="color: var(--ink);">
+              Select all
+            </button>
+          </div>
+        </div>
+
+        <div id="forWhomListContainer" class="ledger-card divide-y" style="border-color: var(--border);">
+          <!-- Checkbox rows injected by JS -->
+        </div>
+
+        <!-- Exact Mode Remaining Validation Bar -->
+        <div id="exactSplitStatusRow" class="hidden mt-1.5 px-1 flex items-center justify-between text-[12px]">
+          <span style="color: var(--ink-secondary);">Assigned total: <strong id="exactAssignedText" class="mono">₹0</strong></span>
+          <span id="exactRemainingText" class="mono font-medium">Remaining: ₹0</span>
+        </div>
+      </div>
+
+      <p id="expenseFormError" class="hidden text-[12.5px]" style="color: var(--danger);"></p>
+
+      <!-- Save Footer -->
+      <div class="pt-1 flex items-center gap-2">
+        <button type="button" data-close-modal class="btn-secondary py-2.5 px-4 text-[14px]">
+          Cancel
+        </button>
+        <button type="submit" id="btnSaveExpense" class="btn-primary flex-1 py-2.5 px-4 text-[14px]">
+          Save Expense
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 2: PROJECT SWITCHER & CREATE NEW PROJECT
+       ======================================================================== -->
+  <div id="projectsModal" class="sheet-modal" role="dialog" aria-modal="true" aria-labelledby="projectsModalTitle">
+    <div class="px-4 py-3.5 flex items-center justify-between hairline-b shrink-0">
+      <h2 id="projectsModalTitle" class="text-[15px] font-semibold">Projects</h2>
+      <button type="button" data-close-modal class="btn-ghost p-1.5" aria-label="Close">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+          <path d="M18 6 6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="p-4 overflow-y-auto space-y-5 flex-1">
+      <!-- Saved Projects List -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[12px] font-semibold uppercase tracking-wider" style="color: var(--ink-secondary);">Your Projects</span>
+          <button type="button" id="btnShowCreateProjectForm" class="text-[12.5px] font-medium underline underline-offset-2" style="color: var(--ink);">
+            + Create new
+          </button>
+        </div>
+        <div id="projectsListContainer" class="ledger-card divide-y" style="border-color: var(--border);">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Create New Project Section -->
+      <div id="createProjectCard" class="ledger-card p-3.5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-[13.5px] font-semibold">New Project</h3>
+        </div>
+
+        <div>
+          <label for="newProjectNameInput" class="block text-[12px] font-medium mb-1" style="color: var(--ink-secondary);">Project Name</label>
+          <input
+            id="newProjectNameInput"
+            type="text"
+            maxlength="50"
+            placeholder="e.g. Badminton, Goa Trip, Flat 4B"
+            class="ledger-input text-[14px]"
+          />
+        </div>
+
+        <div>
+          <label for="newProjectFriendInput" class="block text-[12px] font-medium mb-1" style="color: var(--ink-secondary);">Add Friends (at least 2)</label>
+          <div class="flex gap-1.5">
+            <input
+              id="newProjectFriendInput"
+              type="text"
+              maxlength="36"
+              placeholder="Friend's name + Enter"
+              class="ledger-input text-[14px]"
+            />
+            <button type="button" id="btnAddDraftFriend" class="btn-secondary px-3.5 text-[13.5px] shrink-0">
+              Add
+            </button>
+          </div>
+          <!-- Draft Friend Chips -->
+          <div id="draftFriendsChips" class="flex flex-wrap gap-1.5 mt-2"></div>
+        </div>
+
+        <p id="createProjectError" class="hidden text-[12.5px]" style="color: var(--danger);"></p>
+
+        <button type="button" id="btnCreateProjectSubmit" class="btn-primary w-full py-2 text-[13.5px]">
+          Create Project
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 3: MANAGE CURRENT PROJECT & FRIENDS
+       ======================================================================== -->
+  <div id="friendsModal" class="sheet-modal" role="dialog" aria-modal="true" aria-labelledby="friendsModalTitle">
+    <div class="px-4 py-3.5 flex items-center justify-between hairline-b shrink-0">
+      <h2 id="friendsModalTitle" class="text-[15px] font-semibold">Project & Friends</h2>
+      <button type="button" data-close-modal class="btn-ghost p-1.5" aria-label="Close">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+          <path d="M18 6 6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="p-4 overflow-y-auto space-y-5 flex-1">
+      <!-- Rename Project -->
+      <div>
+        <label for="manageProjectNameInput" class="block text-[12px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--ink-secondary);">
+          Project Name
+        </label>
+        <div class="flex gap-1.5">
+          <input id="manageProjectNameInput" type="text" maxlength="50" class="ledger-input text-[14px]" />
+          <button type="button" id="btnSaveProjectName" class="btn-secondary px-3.5 text-[13px] shrink-0">Rename</button>
+        </div>
+      </div>
+
+      <!-- Friends List (Rename / Remove) -->
+      <div>
+        <label class="block text-[12px] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--ink-secondary);">
+          Friends in this project
+        </label>
+        <div id="manageFriendsList" class="ledger-card divide-y mb-2.5" style="border-color: var(--border);">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Add Another Friend Anytime -->
+        <div class="flex gap-1.5">
+          <input
+            id="addMemberInput"
+            type="text"
+            maxlength="36"
+            placeholder="Add another friend..."
+            class="ledger-input text-[13.5px]"
+          />
+          <button type="button" id="btnAddMemberSubmit" class="btn-primary px-3.5 text-[13px] shrink-0">
+            + Add
+          </button>
+        </div>
+        <p id="manageFriendsNotice" class="hidden mt-1.5 text-[12px]" style="color: var(--debt);"></p>
+      </div>
+
+      <!-- Danger Zone: Delete Current Project -->
+      <div class="pt-3 hairline-t flex items-center justify-between">
+        <div>
+          <p class="text-[13px] font-medium">Delete this project</p>
+          <p class="text-[11.5px]" style="color: var(--ink-muted);">Removes its expenses and settlements.</p>
+        </div>
+        <button type="button" id="btnDeleteCurrentProject" class="btn-danger px-3 py-1.5 text-[12.5px]">
+          Delete Project
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       SLIDE-OVER DRAWER: SETTINGS
+       ======================================================================== -->
+  <aside id="settingsDrawer" class="side-drawer" role="dialog" aria-modal="true" aria-labelledby="settingsDrawerTitle">
+    <div class="px-4 py-3.5 flex items-center justify-between hairline-b shrink-0">
+      <h2 id="settingsDrawerTitle" class="text-[15px] font-semibold">Settings</h2>
+      <button type="button" data-close-modal class="btn-ghost p-1.5" aria-label="Close settings">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+          <path d="M18 6 6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="p-4 overflow-y-auto space-y-6 flex-1">
+      <!-- 1. APPEARANCE (LIGHT / DARK) -->
+      <div>
+        <label class="block text-[11.5px] font-semibold uppercase tracking-wider mb-2" style="color: var(--ink-secondary);">
+          Appearance
+        </label>
+        <div class="segmented grid-cols-2">
+          <button type="button" id="btnThemeLight" class="seg-btn active">Light (Paper)</button>
+          <button type="button" id="btnThemeDark" class="seg-btn">Dark (Carbon)</button>
+        </div>
+      </div>
+
+      <!-- 2. LEDGER PREFERENCES -->
+      <div class="space-y-3.5">
+        <label class="block text-[11.5px] font-semibold uppercase tracking-wider" style="color: var(--ink-secondary);">
+          Transactions & Math
+        </label>
+
+        <!-- Require Date Toggle -->
+        <div class="ledger-card p-3 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-[13.5px] font-medium">Require Date on Transactions</p>
+            <p class="text-[12px]" style="color: var(--ink-secondary);">Show & require date picker on expenses and settlements.</p>
+          </div>
+          <button type="button" id="toggleRequireDate" role="switch" aria-checked="false" class="switch"></button>
+        </div>
+
+        <!-- Whole Number Rounding Toggle -->
+        <div class="ledger-card p-3 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-[13.5px] font-medium">Whole Number Amounts</p>
+            <p class="text-[12px]" style="color: var(--ink-secondary);">Round splits cleanly to integers (₹333 vs ₹333.33).</p>
+          </div>
+          <button type="button" id="toggleWholeAmounts" role="switch" aria-checked="true" class="switch on"></button>
+        </div>
+
+        <!-- Simplify Group Debts Toggle -->
+        <div class="ledger-card p-3 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-[13.5px] font-medium">Simplify Group Debts</p>
+            <p class="text-[12px]" style="color: var(--ink-secondary);">Minimize total transfers instead of pairwise debts.</p>
+          </div>
+          <button type="button" id="toggleSimplifyDebts" role="switch" aria-checked="true" class="switch on"></button>
+        </div>
+
+        <!-- Currency Selector -->
+        <div class="ledger-card p-3 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-[13.5px] font-medium">Currency Symbol</p>
+            <p class="text-[12px]" style="color: var(--ink-secondary);">Used across all figures.</p>
+          </div>
+          <select id="selectCurrency" class="ledger-input mono w-auto py-1.5 px-2.5 text-[13.5px]">
+            <option value="₹">₹ (INR)</option>
+            <option value="$">$ (USD)</option>
+            <option value="€">€ (EUR)</option>
+            <option value="£">£ (GBP)</option>
+            <option value="¥">¥ (JPY)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 3. DATA & PORTABILITY -->
+      <div class="space-y-2">
+        <label class="block text-[11.5px] font-semibold uppercase tracking-wider" style="color: var(--ink-secondary);">
+          Data & Portability
+        </label>
+
+        <button type="button" id="btnExportCSV" class="btn-secondary w-full py-2 px-3 text-[13px] text-left flex items-center justify-between">
+          <span>Export Current Project (.csv)</span>
+          <span class="mono text-[11.5px]" style="color: var(--ink-muted);">CSV</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="btnBackupJSON" class="btn-secondary py-2 px-3 text-[13px] text-center">
+            Backup (.json)
+          </button>
+          <label class="btn-secondary py-2 px-3 text-[13px] text-center cursor-pointer">
+            <span>Restore (.json)</span>
+            <input type="file" id="inputRestoreJSON" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- 4. INSTALL ON ANDROID / PWA -->
+      <div class="space-y-2">
+        <label class="block text-[11.5px] font-semibold uppercase tracking-wider" style="color: var(--ink-secondary);">
+          App Installation
+        </label>
+        <div class="ledger-card p-3">
+          <button type="button" id="btnInstallPWA" class="hidden btn-primary w-full py-2 text-[13px] mb-1.5">
+            Install tally. to Home Screen
+          </button>
+          <p id="pwaHintText" class="text-[12px]" style="color: var(--ink-secondary);">
+            Works offline. On Android Chrome, open browser menu (⋮) and tap <strong>Add to Home screen</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- 5. RESET DATA (TWO-STEP CONFIRMATION) -->
+      <div class="pt-2 hairline-t">
+        <button type="button" id="btnResetAppData" class="btn-danger w-full py-2 text-[13px]">
+          Reset All App Data
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- TOAST MESSAGE -->
+  <div id="toastEl" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- ========================================================================
+       APPLICATION LOGIC — PURE VANILLA JAVASCRIPT
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'tally_pocket_ledger_v1';
+
+      /* ----------------------------------------------------------------------
+         UTILITIES: IDs, Dates, Escaping, Integer Paise Math
+         ---------------------------------------------------------------------- */
+      function uid(prefix = 'id') {
+        return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      }
+
+      function todayISO() {
+        const d = new Date();
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      function formatNiceDate(isoStr) {
+        if (!isoStr) return '';
+        const parts = isoStr.split('-');
+        if (parts.length !== 3) return isoStr;
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const y = parts[0];
+        const m = parseInt(parts[1], 10) - 1;
+        const d = parseInt(parts[2], 10);
+        if (isNaN(m) || isNaN(d) || !months[m]) return isoStr;
+        return `${d} ${months[m]} ${y}`;
+      }
+
+      function escapeHTML(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Convert user float input to integer paise/cents
+      function toCents(val) {
+        const num = parseFloat(val);
+        if (isNaN(num) || !isFinite(num)) return 0;
+        return Math.round(num * 100);
+      }
+
+      // Format integer paise/cents according to Currency & Whole-Number setting
+      function formatMoney(cents, forceExact = false) {
+        const sym = state.settings.currency || '₹';
+        const whole = state.settings.wholeAmounts && !forceExact;
+        const negative = cents < 0;
+        const absCents = Math.abs(cents);
+
+        let formattedNumber;
+        if (whole && absCents % 100 === 0) {
+          const rupees = Math.round(absCents / 100);
+          formattedNumber = formatLocaleDigits(rupees, 0);
+        } else if (whole) {
+          const rupees = Math.round(absCents / 100);
+          formattedNumber = formatLocaleDigits(rupees, 0);
+        } else {
+          const val = absCents / 100;
+          const decimals = absCents % 100 === 0 ? 0 : 2;
+          formattedNumber = formatLocaleDigits(val, decimals);
+        }
+        return (negative ? '-' : '') + sym + formattedNumber;
+      }
+
+      function formatLocaleDigits(num, decimals) {
+        const locale = state.settings.currency === '₹' ? 'en-IN' : 'en-US';
+        return num.toLocaleString(locale, {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         DEFAULT SEED STATE (Preloaded "Badminton" with Vinay, Mohit, Himanshu)
+         ---------------------------------------------------------------------- */
+      function createDefaultState() {
+        const fVinay = 'f_vinay';
+        const fMohit = 'f_mohit';
+        const fHimanshu = 'f_himanshu';
+        const projId = 'proj_badminton';
+
+        return {
+          settings: {
+            theme: 'light',
+            requireDate: false,
+            wholeAmounts: true,
+            simplifyDebts: true,
+            currency: '₹'
+          },
+          currentProjectId: projId,
+          projects: [
+            {
+              id: projId,
+              name: 'Badminton',
+              createdAt: Date.now(),
+              friends: [
+                { id: fVinay, name: 'Vinay' },
+                { id: fMohit, name: 'Mohit' },
+                { id: fHimanshu, name: 'Himanshu' }
+              ],
+              expenses: [
+                {
+                  id: 'exp_racket_1',
+                  reason: 'Racket',
+                  amountCents: 100000, // ₹1,000
+                  paidBy: fVinay,
+                  splitBetween: [fVinay, fMohit, fHimanshu],
+                  splitType: 'equal',
+                  exactSharesCents: null,
+                  date: '',
+                  createdAt: Date.now()
+                }
+              ],
+              settlements: []
+            }
+          ]
+        };
+      }
+
+      /* ----------------------------------------------------------------------
+         STATE LOADING & SAVING
+         ---------------------------------------------------------------------- */
+      let state = loadState();
+      let activeTab = 'expenses';
+      let draftProjectFriends = []; // Used while creating a new project
+      let expenseSplitMode = 'equal'; // 'equal' | 'exact'
+      let deleteProjectConfirmTimer = null;
+      let resetAppConfirmTimer = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            const initial = createDefaultState();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+            return initial;
+          }
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.projects) || parsed.projects.length === 0) {
+            return createDefaultState();
+          }
+          // Merge default settings safely
+          parsed.settings = Object.assign(
+            {
+              theme: 'light',
+              requireDate: false,
+              wholeAmounts: true,
+              simplifyDebts: true,
+              currency: '₹'
+            },
+            parsed.settings || {}
+          );
+          if (!parsed.projects.some((p) => p.id === parsed.currentProjectId)) {
+            parsed.currentProjectId = parsed.projects[0].id;
+          }
+          return parsed;
+        } catch (err) {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          showToast('Storage full or unavailable');
+        }
+      }
+
+      function getCurrentProject() {
+        return state.projects.find((p) => p.id === state.currentProjectId) || state.projects[0];
+      }
+
+      function getFriendName(project, friendId) {
+        const f = project.friends.find((x) => x.id === friendId);
+        return f ? f.name : 'Unknown';
+      }
+
+      /* ----------------------------------------------------------------------
+         ACCURATE SPLIT & DEBT MATH ENGINE
+         ---------------------------------------------------------------------- */
+      /**
+       * Computes each participant's share in integer paise/cents for an expense.
+       * When `wholeAmounts` is ON, divides in whole currency units (100 cents steps)
+       * and assigns ₹1 remainders deterministically — preferring `paidBy` first if
+       * `paidBy` is among participants!
+       * Example: ₹1,000 paid by Vinay for [Vinay, Mohit, Himanshu]:
+       *   Vinay's share = ₹334, Mohit = ₹333, Himanshu = ₹333.
+       *   Therefore Mohit owes Vinay ₹333, Himanshu owes Vinay ₹333!
+       */
+      function computeExpenseShares(expense, wholeAmounts) {
+        const shares = {};
+        const participants = Array.isArray(expense.splitBetween) ? expense.splitBetween : [];
+        if (participants.length === 0) return shares;
+
+        if (expense.splitType === 'exact' && expense.exactSharesCents) {
+          participants.forEach((fid) => {
+            shares[fid] = Math.max(0, Math.round(expense.exactSharesCents[fid] || 0));
+          });
+          return shares;
+        }
+
+        const totalCents = Math.max(0, Math.round(expense.amountCents || 0));
+        const n = participants.length;
+
+        // Order participants deterministically so payer absorbs remainder first
+        const ordered = [...participants].sort((a, b) => {
+          if (a === expense.paidBy) return -1;
+          if (b === expense.paidBy) return 1;
+          return 0;
+        });
+
+        if (wholeAmounts && totalCents % 100 === 0) {
+          const totalUnits = Math.round(totalCents / 100);
+          const baseUnit = Math.floor(totalUnits / n);
+          let remUnits = totalUnits - baseUnit * n;
+          ordered.forEach((fid) => {
+            const extra = remUnits > 0 ? 1 : 0;
+            if (remUnits > 0) remUnits--;
+            shares[fid] = (baseUnit + extra) * 100;
+          });
+        } else {
+          const baseCents = Math.floor(totalCents / n);
+          let remCents = totalCents - baseCents * n;
+          ordered.forEach((fid) => {
+            const extra = remCents > 0 ? 1 : 0;
+            if (remCents > 0) remCents--;
+            shares[fid] = baseCents + extra;
+          });
+        }
+
+        return shares;
+      }
+
+      /**
+       * Computes actionable transfers `{ from, to, amountCents }[]` for a project.
+       * Supports both Simplified Group Debts (net balance greedy matching)
+       * and Direct Pairwise Ledger (`owed[A][B] - owed[B][A]`).
+       */
+      function computeProjectDebts(project) {
+        const whole = state.settings.wholeAmounts;
+        const simplify = state.settings.simplifyDebts;
+        const friendIds = project.friends.map((f) => f.id);
+        const friendOrder = {};
+        friendIds.forEach((id, idx) => { friendOrder[id] = idx; });
+
+        if (!simplify) {
+          // Direct Pairwise Ledger
+          const owed = {};
+          friendIds.forEach((a) => {
+            owed[a] = {};
+            friendIds.forEach((b) => { owed[a][b] = 0; });
+          });
+
+          project.expenses.forEach((exp) => {
+            const payer = exp.paidBy;
+            if (!owed[payer]) return;
+            const shares = computeExpenseShares(exp, whole);
+            Object.keys(shares).forEach((personId) => {
+              if (personId !== payer && owed[personId] && owed[personId][payer] !== undefined) {
+                owed[personId][payer] += shares[personId];
+              }
+            });
+          });
+
+          // Apply recorded settlements: From paid To -> reduces From's debt to To
+          project.settlements.forEach((st) => {
+            if (owed[st.from] && owed[st.from][st.to] !== undefined) {
+              owed[st.from][st.to] -= Math.round(st.amountCents || 0);
+            }
+          });
+
+          const transfers = [];
+          for (let i = 0; i < friendIds.length; i++) {
+            for (let j = i + 1; j < friendIds.length; j++) {
+              const a = friendIds[i];
+              const b = friendIds[j];
+              const netAB = (owed[a][b] || 0) - (owed[b][a] || 0);
+              const threshold = whole ? 50 : 1;
+              if (netAB >= threshold) {
+                transfers.push({
+                  from: a,
+                  to: b,
+                  amountCents: whole ? Math.round(netAB / 100) * 100 : netAB
+                });
+              } else if (netAB <= -threshold) {
+                const absVal = Math.abs(netAB);
+                transfers.push({
+                  from: b,
+                  to: a,
+                  amountCents: whole ? Math.round(absVal / 100) * 100 : absVal
+                });
+              }
+            }
+          }
+
+          return transfers.filter((t) => t.amountCents > 0);
+        }
+
+        // Simplified Group Debts (Net Balance Matching)
+        const net = {};
+        friendIds.forEach((id) => { net[id] = 0; });
+
+        project.expenses.forEach((exp) => {
+          const shares = computeExpenseShares(exp, whole);
+          let sumShares = 0;
+          Object.keys(shares).forEach((fid) => {
+            if (net[fid] !== undefined) {
+              net[fid] -= shares[fid];
+              sumShares += shares[fid];
+            }
+          });
+          if (net[exp.paidBy] !== undefined) {
+            net[exp.paidBy] += sumShares;
+          }
+        });
+
+        project.settlements.forEach((st) => {
+          const amt = Math.round(st.amountCents || 0);
+          if (net[st.from] !== undefined) net[st.from] += amt;
+          if (net[st.to] !== undefined) net[st.to] -= amt;
+        });
+
+        const debtors = [];
+        const creditors = [];
+        const threshold = whole ? 50 : 1;
+
+        friendIds.forEach((id) => {
+          const val = net[id];
+          if (val <= -threshold) {
+            debtors.push({ id, amount: Math.abs(val) });
+          } else if (val >= threshold) {
+            creditors.push({ id, amount: val });
+          }
+        });
+
+        // Sort largest amount first, tie-break by roster order for clean determinism
+        debtors.sort((a, b) => (b.amount - a.amount) || (friendOrder[a.id] - friendOrder[b.id]));
+        creditors.sort((a, b) => (b.amount - a.amount) || (friendOrder[a.id] - friendOrder[b.id]));
+
+        const transfers = [];
+        let dIdx = 0;
+        let cIdx = 0;
+
+        while (dIdx < debtors.length && cIdx < creditors.length) {
+          const debtor = debtors[dIdx];
+          const creditor = creditors[cIdx];
+          const settled = Math.min(debtor.amount, creditor.amount);
+
+          const cleanAmount = whole ? Math.round(settled / 100) * 100 : settled;
+          if (cleanAmount > 0) {
+            transfers.push({
+              from: debtor.id,
+              to: creditor.id,
+              amountCents: cleanAmount
+            });
+          }
+
+          debtor.amount -= settled;
+          creditor.amount -= settled;
+
+          if (debtor.amount < threshold) dIdx++;
+          if (creditor.amount < threshold) cIdx++;
+        }
+
+        return transfers;
+      }
+
+      /* ----------------------------------------------------------------------
+         THEME & SETTINGS APPLICATION
+         ---------------------------------------------------------------------- */
+      function applyThemeAndSettingsUI() {
+        const theme = state.settings.theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        const metaTheme = document.getElementById('metaThemeColor');
+        if (metaTheme) {
+          metaTheme.setAttribute('content', theme === 'dark' ? '#111110' : '#F6F5F0');
+        }
+
+        // Settings buttons state
+        document.getElementById('btnThemeLight').classList.toggle('active', theme === 'light');
+        document.getElementById('btnThemeDark').classList.toggle('active', theme === 'dark');
+
+        setSwitchUI('toggleRequireDate', state.settings.requireDate);
+        setSwitchUI('toggleWholeAmounts', state.settings.wholeAmounts);
+        setSwitchUI('toggleSimplifyDebts', state.settings.simplifyDebts);
+
+        document.getElementById('selectCurrency').value = state.settings.currency || '₹';
+        document.getElementById('expenseCurrencyPrefix').textContent = state.settings.currency || '₹';
+        document.getElementById('settleCurrencyPrefix').textContent = state.settings.currency || '₹';
+
+        // Date field visibility in Settle Form
+        const settleDateWrap = document.getElementById('settleDateFieldWrap');
+        const settleDateInput = document.getElementById('settleDateInput');
+        if (state.settings.requireDate) {
+          settleDateWrap.classList.remove('hidden');
+          if (!settleDateInput.value) settleDateInput.value = todayISO();
+        } else {
+          settleDateWrap.classList.add('hidden');
+        }
+      }
+
+      function setSwitchUI(id, isOn) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle('on', !!isOn);
+        el.setAttribute('aria-checked', isOn ? 'true' : 'false');
+      }
+
+      /* ----------------------------------------------------------------------
+         FULL UI RENDER PIPELINE
+         ---------------------------------------------------------------------- */
+      function renderAll() {
+        applyThemeAndSettingsUI();
+        const project = getCurrentProject();
+        if (!project) return;
+
+        // Top Bar & Roster
+        document.getElementById('currentProjectName').textContent = project.name;
+        document.getElementById('friendsCountBadge').textContent = String(project.friends.length);
+        document.getElementById('rosterNamesList').textContent = project.friends.map((f) => f.name).join(', ');
+
+        // Compute Debts once for badges + Balance + Settle helper
+        const transfers = computeProjectDebts(project);
+
+        // Balance Count Badge
+        const badge = document.getElementById('balanceCountBadge');
+        if (transfers.length > 0) {
+          badge.textContent = String(transfers.length);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+
+        renderExpensesTab(project);
+        renderBalanceTab(project, transfers);
+        renderSettleTab(project, transfers);
+      }
+
+      /* ----------------------------------------------------------------------
+         RENDER TAB 1: EXPENSES
+         ---------------------------------------------------------------------- */
+      function renderExpensesTab(project) {
+        const listEl = document.getElementById('expensesListContainer');
+        const emptyEl = document.getElementById('expensesEmptyState');
+        const filterBar = document.getElementById('expenseFilterBar');
+        const personFilter = document.getElementById('expensePersonFilter');
+        const searchVal = (document.getElementById('expenseSearchInput').value || '').trim().toLowerCase();
+
+        // Sync person filter options
+        const prevPerson = personFilter.value || 'all';
+        personFilter.innerHTML = '<option value="all">All people</option>' +
+          project.friends.map((f) => `<option value="${escapeHTML(f.id)}">${escapeHTML(f.name)}</option>`).join('');
+        if ( prevPerson === 'all' || project.friends.some((f) => f.id === prevPerson) ) {
+          personFilter.value = prevPerson;
+        } else {
+          personFilter.value = 'all';
+        }
+
+        if (project.expenses.length >= 2) {
+          filterBar.classList.remove('hidden');
+          filterBar.classList.add('flex');
+        } else {
+          filterBar.classList.add('hidden');
+          filterBar.classList.remove('flex');
+        }
+
+        if (project.expenses.length === 0) {
+          listEl.classList.add('hidden');
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+
+        // Sort newest first
+        const sorted = [...project.expenses].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+        const selectedPerson = personFilter.value;
+        const filtered = sorted.filter((exp) => {
+          if (searchVal && !exp.reason.toLowerCase().includes(searchVal)) return false;
+          if (selectedPerson !== 'all') {
+            const involved = exp.paidBy === selectedPerson || (exp.splitBetween || []).includes(selectedPerson);
+            if (!involved) return false;
+          }
+          return true;
+        });
+
+        emptyEl.classList.add('hidden');
+        listEl.classList.remove('hidden');
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div class="p-6 text-center text-[13px]" style="color: var(--ink-secondary);">No matching expenses found.</div>`;
+          return;
+        }
+
+        const totalFriends = project.friends.length;
+
+        listEl.innerHTML = filtered.map((exp) => {
+          const payerName = escapeHTML(getFriendName(project, exp.paidBy));
+          const splitIds = exp.splitBetween || [];
+          let forWhomLabel = '';
+          if (splitIds.length === totalFriends && totalFriends > 1) {
+            forWhomLabel = `all ${totalFriends} (${project.friends.map((f) => escapeHTML(f.name)).join(', ')})`;
+          } else {
+            forWhomLabel = splitIds.map((id) => escapeHTML(getFriendName(project, id))).join(', ');
+          }
+
+          const showDate = state.settings.requireDate && exp.date;
+          const dateBadge = showDate
+            ? `<span class="mono text-[11.5px]" style="color: var(--ink-muted);">· ${escapeHTML(formatNiceDate(exp.date))}</span>`
+            : '';
+
+          const splitTag = exp.splitType === 'exact'
+            ? `<span class="text-[11px] px-1.5 py-0.2 rounded ml-1.5" style="background: var(--subtle); color: var(--ink-secondary);">exact</span>`
+            : '';
+
+          return `
+            <button
+              type="button"
+              data-edit-expense="${escapeHTML(exp.id)}"
+              class="w-full text-left px-3.5 py-3 flex items-center justify-between gap-3 transition-colors hover:bg-[var(--subtle)]"
+            >
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center flex-wrap gap-x-1.5">
+                  <span class="font-medium text-[14.5px] truncate" style="color: var(--ink);">${escapeHTML(exp.reason)}</span>
+                  ${splitTag}
+                  ${dateBadge}
+                </div>
+                <p class="text-[12.5px] truncate mt-0.5" style="color: var(--ink-secondary);">
+                  <span class="font-medium" style="color: var(--ink);">${payerName}</span> paid · for ${forWhomLabel}
+                </p>
+              </div>
+              <div class="shrink-0 text-right">
+                <span class="mono font-semibold text-[15px]" style="color: var(--ink);">${formatMoney(exp.amountCents)}</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      /* ----------------------------------------------------------------------
+         RENDER TAB 2: BALANCE (ULTRA-CLEAN: WHO NEEDS TO PAY WHOM)
+         ---------------------------------------------------------------------- */
+      function renderBalanceTab(project, transfers) {
+        const listEl = document.getElementById('balanceListContainer');
+        const emptyEl = document.getElementById('balanceEmptyState');
+        const footerEl = document.getElementById('balanceFooterActions');
+        const modeHint = document.getElementById('balanceModeHint');
+
+        modeHint.textContent = state.settings.simplifyDebts ? 'Simplified' : 'Direct pairwise';
+
+        if (transfers.length === 0) {
+          listEl.classList.add('hidden');
+          footerEl.classList.add('hidden');
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+        listEl.classList.remove('hidden');
+        footerEl.classList.remove('hidden');
+
+        listEl.innerHTML = transfers.map((tr) => {
+          const fromName = escapeHTML(getFriendName(project, tr.from));
+          const toName = escapeHTML(getFriendName(project, tr.to));
+          const amountFormatted = formatMoney(tr.amountCents);
+
+          return `
+            <div class="px-3.5 py-3.5 flex items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center flex-wrap gap-1.5 text-[14.5px]">
+                  <span class="font-semibold" style="color: var(--ink);">${fromName}</span>
+                  <span class="text-[12.5px]" style="color: var(--ink-muted);">needs to pay</span>
+                  <span class="font-semibold" style="color: var(--ink);">${toName}</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2.5 shrink-0">
+                <span class="mono font-semibold text-[15.5px]" style="color: var(--debt);">${amountFormatted}</span>
+                <button
+                  type="button"
+                  data-quick-settle-from="${escapeHTML(tr.from)}"
+                  data-quick-settle-to="${escapeHTML(tr.to)}"
+                  data-quick-settle-cents="${tr.amountCents}"
+                  class="btn-secondary px-2.5 py-1 text-[12.5px]"
+                >
+                  Settle
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      /* ----------------------------------------------------------------------
+         RENDER TAB 3: SETTLE / CLEAR BALANCE
+         ---------------------------------------------------------------------- */
+      function renderSettleTab(project, transfers) {
+        const fromSel = document.getElementById('settleFromSelect');
+        const toSel = document.getElementById('settleToSelect');
+        const prevFrom = fromSel.value;
+        const prevTo = toSel.value;
+
+        const optionsHTML = project.friends
+          .map((f) => `<option value="${escapeHTML(f.id)}">${escapeHTML(f.name)}</option>`)
+          .join('');
+
+        fromSel.innerHTML = optionsHTML;
+        toSel.innerHTML = optionsHTML;
+
+        if (project.friends.some((f) => f.id === prevFrom)) {
+          fromSel.value = prevFrom;
+        } else if (transfers.length > 0) {
+          fromSel.value = transfers[0].from;
+        } else if (project.friends[0]) {
+          fromSel.value = project.friends[0].id;
+        }
+
+        if (project.friends.some((f) => f.id === prevTo) && prevTo !== fromSel.value) {
+          toSel.value = prevTo;
+        } else if (transfers.length > 0 && transfers[0].from === fromSel.value) {
+          toSel.value = transfers[0].to;
+        } else {
+          const other = project.friends.find((f) => f.id !== fromSel.value);
+          if (other) toSel.value = other.id;
+        }
+
+        updateSettleDueHelper(project, transfers);
+
+        // Render Settlements History
+        const listEl = document.getElementById('settlementsListContainer');
+        const emptyEl = document.getElementById('settlementsEmptyState');
+        const countLabel = document.getElementById('settlementCountLabel');
+
+        countLabel.textContent = `${project.settlements.length} ${project.settlements.length === 1 ? 'record' : 'records'}`;
+
+        if (project.settlements.length === 0) {
+          listEl.classList.add('hidden');
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+        listEl.classList.remove('hidden');
+
+        const sorted = [...project.settlements].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+        listEl.innerHTML = sorted.map((st) => {
+          const fromName = escapeHTML(getFriendName(project, st.from));
+          const toName = escapeHTML(getFriendName(project, st.to));
+          const showDate = state.settings.requireDate && st.date;
+          const metaParts = [];
+          if (st.note) metaParts.push(escapeHTML(st.note));
+          if (showDate) metaParts.push(escapeHTML(formatNiceDate(st.date)));
+
+          return `
+            <div class="px-3.5 py-3 flex items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="text-[14px]">
+                  <span class="font-medium">${fromName}</span>
+                  <span style="color: var(--ink-secondary);"> paid </span>
+                  <span class="font-medium">${toName}</span>
+                </div>
+                ${metaParts.length > 0 ? `<p class="text-[12px] truncate mt-0.5" style="color: var(--ink-muted);">${metaParts.join(' · ')}</p>` : ''}
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="mono font-semibold text-[14.5px]" style="color: var(--credit);">${formatMoney(st.amountCents)}</span>
+                <button
+                  type="button"
+                  data-edit-settlement="${escapeHTML(st.id)}"
+                  class="btn-ghost p-1.5"
+                  title="Edit payment"
+                >
+                  <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  data-delete-settlement="${escapeHTML(st.id)}"
+                  class="btn-ghost p-1.5"
+                  style="color: var(--danger);"
+                  title="Delete payment"
+                >
+                  <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                    <path d="M18 6 6 18M6 6l12 12"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function updateSettleDueHelper(project, transfersOverride) {
+        const transfers = transfersOverride || computeProjectDebts(project);
+        const fromId = document.getElementById('settleFromSelect').value;
+        const toId = document.getElementById('settleToSelect').value;
+        const wrap = document.getElementById('settleDueHelperWrap');
+        const textEl = document.getElementById('settleDueHelperText');
+        const btnFill = document.getElementById('btnFillDueAmount');
+
+        const match = transfers.find((t) => t.from === fromId && t.to === toId);
+        if (match && match.amountCents > 0) {
+          const fromName = getFriendName(project, fromId);
+          const toName = getFriendName(project, toId);
+          textEl.textContent = `${fromName} currently owes ${toName} ${formatMoney(match.amountCents)}`;
+          const fillValue = state.settings.wholeAmounts
+            ? Math.round(match.amountCents / 100)
+            : (match.amountCents / 100);
+          btnFill.dataset.fillAmount = String(fillValue);
+          wrap.classList.remove('hidden');
+        } else {
+          wrap.classList.add('hidden');
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         TAB SWITCHING
+         ---------------------------------------------------------------------- */
+      function switchTab(tabName) {
+        activeTab = tabName;
+        ['expenses', 'balance', 'settle'].forEach((t) => {
+          const btn = document.getElementById('tabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
+          const panel = document.getElementById('tabPanel' + t.charAt(0).toUpperCase() + t.slice(1));
+          if (t === tabName) {
+            btn.classList.add('active');
+            panel.classList.remove('hidden');
+            panel.classList.add('flex');
+          } else {
+            btn.classList.remove('active');
+            panel.classList.add('hidden');
+            panel.classList.remove('flex');
+          }
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         MODAL & DRAWER CONTROLLER
+         ---------------------------------------------------------------------- */
+      function closeAllOverlays() {
+        document.getElementById('globalBackdrop').classList.remove('open');
+        ['expenseModal', 'projectsModal', 'friendsModal'].forEach((id) => {
+          document.getElementById(id).classList.remove('open');
+        });
+        document.getElementById('settingsDrawer').classList.remove('open');
+      }
+
+      function openOverlay(id) {
+        closeAllOverlays();
+        document.getElementById('globalBackdrop').classList.add('open');
+        document.getElementById(id).classList.add('open');
+      }
+
+      /* ----------------------------------------------------------------------
+         ADD / EDIT EXPENSE SHEET WORKFLOW
+         ---------------------------------------------------------------------- */
+      let modalPaidById = '';
+      let modalCheckedSet = new Set();
+      let modalExactValues = {}; // friendId -> raw numeric string
+
+      function openExpenseModal(editExpenseId = null) {
+        const project = getCurrentProject();
+        if (!project || project.friends.length === 0) return;
+
+        const errEl = document.getElementById('expenseFormError');
+        errEl.classList.add('hidden');
+
+        const editIdInput = document.getElementById('expenseEditId');
+        const reasonInput = document.getElementById('expenseReasonInput');
+        const amountInput = document.getElementById('expenseAmountInput');
+        const dateWrap = document.getElementById('expenseDateFieldWrap');
+        const dateInput = document.getElementById('expenseDateInput');
+        const delBtn = document.getElementById('btnDeleteExpense');
+        const titleEl = document.getElementById('expenseModalTitle');
+
+        modalExactValues = {};
+
+        if (editExpenseId) {
+          const exp = project.expenses.find((e) => e.id === editExpenseId);
+          if (!exp) return;
+          titleEl.textContent = 'Edit Expense';
+          editIdInput.value = exp.id;
+          reasonInput.value = exp.reason;
+          amountInput.value = state.settings.wholeAmounts && exp.amountCents % 100 === 0
+            ? String(Math.round(exp.amountCents / 100))
+            : String(exp.amountCents / 100);
+          modalPaidById = exp.paidBy;
+          modalCheckedSet = new Set(exp.splitBetween || []);
+          expenseSplitMode = exp.splitType === 'exact' ? 'exact' : 'equal';
+
+          if (exp.exactSharesCents) {
+            Object.keys(exp.exactSharesCents).forEach((fid) => {
+              modalExactValues[fid] = String(exp.exactSharesCents[fid] / 100);
+            });
+          }
+
+          dateInput.value = exp.date || todayISO();
+          delBtn.classList.remove('hidden');
+        } else {
+          titleEl.textContent = 'Add Expense';
+          editIdInput.value = '';
+          reasonInput.value = '';
+          amountInput.value = '';
+          modalPaidById = project.friends[0].id;
+          // Default: select all friends in the project
+          modalCheckedSet = new Set(project.friends.map((f) => f.id));
+          expenseSplitMode = 'equal';
+          dateInput.value = todayISO();
+          delBtn.classList.add('hidden');
+        }
+
+        // Strict Date Field visibility based on Settings
+        if (state.settings.requireDate) {
+          dateWrap.classList.remove('hidden');
+        } else {
+          dateWrap.classList.add('hidden');
+        }
+
+        updateSplitModeButtons();
+        renderWhoPaidPills(project);
+        renderForWhomCheckboxes(project);
+        openOverlay('expenseModal');
+
+        setTimeout(() => {
+          reasonInput.focus();
+        }, 60);
+      }
+
+      function updateSplitModeButtons() {
+        const btnEq = document.getElementById('btnSplitModeEqual');
+        const btnEx = document.getElementById('btnSplitModeExact');
+        if (expenseSplitMode === 'equal') {
+          btnEq.style.background = 'var(--surface)';
+          btnEq.style.color = 'var(--ink)';
+          btnEx.style.background = 'transparent';
+          btnEx.style.color = 'var(--ink-secondary)';
+        } else {
+          btnEx.style.background = 'var(--surface)';
+          btnEx.style.color = 'var(--ink)';
+          btnEq.style.background = 'transparent';
+          btnEq.style.color = 'var(--ink-secondary)';
+        }
+      }
+
+      function renderWhoPaidPills(project) {
+        const container = document.getElementById('whoPaidContainer');
+        container.innerHTML = project.friends.map((f) => {
+          const active = f.id === modalPaidById;
+          const style = active
+            ? 'background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg);'
+            : 'background: var(--surface); color: var(--ink); border-color: var(--border);';
+          return `
+            <button
+              type="button"
+              data-select-payer="${escapeHTML(f.id)}"
+              class="px-3 py-1.5 rounded-[6px] border text-[13.5px] font-medium transition-colors"
+              style="${style}"
+            >
+              ${escapeHTML(f.name)}
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderForWhomCheckboxes(project) {
+        const container = document.getElementById('forWhomListContainer');
+        const amountCents = toCents(document.getElementById('expenseAmountInput').value);
+        const checkedIds = project.friends.filter((f) => modalCheckedSet.has(f.id)).map((f) => f.id);
+
+        // Toggle Select All label
+        const btnSelectAll = document.getElementById('btnToggleSelectAllSplit');
+        const allSelected = checkedIds.length === project.friends.length;
+        btnSelectAll.textContent = allSelected ? 'Clear all' : 'Select all';
+
+        // Compute live preview shares for Equal mode
+        const previewShares = computeExpenseShares(
+          {
+            amountCents,
+            paidBy: modalPaidById,
+            splitBetween: checkedIds,
+            splitType: 'equal'
+          },
+          state.settings.wholeAmounts
+        );
+
+        container.innerHTML = project.friends.map((f) => {
+          const isChecked = modalCheckedSet.has(f.id);
+          let rightControlHTML = '';
+
+          if (expenseSplitMode === 'equal') {
+            const shareText = isChecked && amountCents > 0
+              ? formatMoney(previewShares[f.id] || 0)
+              : (isChecked ? formatMoney(0) : '—');
+            rightControlHTML = `
+              <span class="mono text-[13.5px]" style="color: ${isChecked ? 'var(--ink)' : 'var(--ink-muted)'};">
+                ${shareText}
+              </span>
+            `;
+          } else {
+            const val = modalExactValues[f.id] !== undefined ? modalExactValues[f.id] : '';
+            rightControlHTML = `
+              <div class="relative w-28">
+                <span class="mono absolute left-2.5 top-1/2 -translate-y-1/2 text-[12.5px]" style="color: var(--ink-muted);">${escapeHTML(state.settings.currency)}</span>
+                <input
+                  type="number"
+                  step="any"
+                  min="0"
+                  inputmode="decimal"
+                  data-exact-input="${escapeHTML(f.id)}"
+                  value="${escapeHTML(val)}"
+                  placeholder="0"
+                  ${!isChecked ? 'disabled' : ''}
+                  class="ledger-input mono py-1 pl-6 pr-2 text-[13px] text-right ${!isChecked ? 'opacity-40' : ''}"
+                />
+              </div>
+            `;
+          }
+
+          return `
+            <div
+              data-row-toggle-split="${escapeHTML(f.id)}"
+              class="px-3 py-2.5 flex items-center justify-between gap-3 cursor-pointer select-none transition-colors hover:bg-[var(--subtle)]"
+            >
+              <div class="flex items-center gap-2.5 min-w-0">
+                <input
+                  type="checkbox"
+                  class="sq-check"
+                  data-check-friend="${escapeHTML(f.id)}"
+                  ${isChecked ? 'checked' : ''}
+                />
+                <span class="text-[14px] ${isChecked ? 'font-medium' : ''}" style="color: ${isChecked ? 'var(--ink)' : 'var(--ink-secondary)'};">
+                  ${escapeHTML(f.name)}
+                </span>
+              </div>
+              ${rightControlHTML}
+            </div>
+          `;
+        }).join('');
+
+        updateExactStatusRow(project);
+      }
+
+      function updateExactStatusRow(project) {
+        const statusRow = document.getElementById('exactSplitStatusRow');
+        if (expenseSplitMode !== 'exact') {
+          statusRow.classList.add('hidden');
+          return;
+        }
+        statusRow.classList.remove('hidden');
+
+        const totalCents = toCents(document.getElementById('expenseAmountInput').value);
+        let assignedCents = 0;
+        project.friends.forEach((f) => {
+          if (modalCheckedSet.has(f.id)) {
+            assignedCents += toCents(modalExactValues[f.id] || 0);
+          }
+        });
+
+        const diff = totalCents - assignedCents;
+        document.getElementById('exactAssignedText').textContent = formatMoney(assignedCents, true);
+        const remEl = document.getElementById('exactRemainingText');
+
+        if (Math.abs(diff) <= 1) {
+          remEl.textContent = 'Exact match ✓';
+          remEl.style.color = 'var(--credit)';
+        } else if (diff > 0) {
+          remEl.textContent = `Left: ${formatMoney(diff, true)}`;
+          remEl.style.color = 'var(--debt)';
+        } else {
+          remEl.textContent = `Over by: ${formatMoney(Math.abs(diff), true)}`;
+          remEl.style.color = 'var(--danger)';
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         PROJECTS MODAL & FRIENDS MANAGEMENT WORKFLOWS
+         ---------------------------------------------------------------------- */
+      function openProjectsModal(focusNew = false) {
+        renderProjectsModalList();
+        draftProjectFriends = [];
+        document.getElementById('newProjectNameInput').value = '';
+        document.getElementById('newProjectFriendInput').value = '';
+        document.getElementById('createProjectError').classList.add('hidden');
+        renderDraftFriendChips();
+        openOverlay('projectsModal');
+
+        if (focusNew) {
+          setTimeout(() => {
+            document.getElementById('newProjectNameInput').focus();
+          }, 80);
+        }
+      }
+
+      function renderProjectsModalList() {
+        const container = document.getElementById('projectsListContainer');
+        container.innerHTML = state.projects.map((p) => {
+          const isCurrent = p.id === state.currentProjectId;
+          const debts = computeProjectDebts(p);
+          const statusLabel = debts.length === 0
+            ? `<span style="color: var(--credit);">Settled</span>`
+            : `<span style="color: var(--debt);">${debts.length} due</span>`;
+
+          return `
+            <button
+              type="button"
+              data-switch-project="${escapeHTML(p.id)}"
+              class="w-full text-left px-3.5 py-3 flex items-center justify-between gap-3 transition-colors hover:bg-[var(--subtle)]"
+            >
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="font-semibold text-[14px] truncate">${escapeHTML(p.name)}</span>
+                  ${isCurrent ? `<span class="text-[11px] px-1.5 py-0.2 rounded font-medium" style="background: var(--subtle); color: var(--ink);">Active</span>` : ''}
+                </div>
+                <p class="text-[12px] truncate mt-0.5" style="color: var(--ink-secondary);">
+                  ${p.friends.map((f) => escapeHTML(f.name)).join(', ')}
+                </p>
+              </div>
+              <div class="text-[12px] font-medium shrink-0">
+                ${statusLabel}
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderDraftFriendChips() {
+        const wrap = document.getElementById('draftFriendsChips');
+        if (draftProjectFriends.length === 0) {
+          wrap.innerHTML = `<span class="text-[12px]" style="color: var(--ink-muted);">No friends added yet.</span>`;
+          return;
+        }
+        wrap.innerHTML = draftProjectFriends.map((name, idx) => `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[12.5px] font-medium border" style="background: var(--subtle); border-color: var(--border);">
+            <span>${escapeHTML(name)}</span>
+            <button type="button" data-remove-draft-friend="${idx}" class="opacity-60 hover:opacity-100" aria-label="Remove">✕</button>
+          </span>
+        `).join('');
+      }
+
+      function addDraftFriendFromInput() {
+        const input = document.getElementById('newProjectFriendInput');
+        const errEl = document.getElementById('createProjectError');
+        const raw = (input.value || '').trim();
+        if (!raw) return;
+
+        // Support comma-separated quick paste (e.g., "Vinay, Mohit, Himanshu")
+        const names = raw.split(',').map((s) => s.trim()).filter(Boolean);
+        names.forEach((n) => {
+          const exists = draftProjectFriends.some((existing) => existing.toLowerCase() === n.toLowerCase());
+          if (!exists) {
+            draftProjectFriends.push(n);
+          }
+        });
+
+        input.value = '';
+        errEl.classList.add('hidden');
+        renderDraftFriendChips();
+        input.focus();
+      }
+
+      function openFriendsModal() {
+        const project = getCurrentProject();
+        if (!project) return;
+        document.getElementById('manageProjectNameInput').value = project.name;
+        document.getElementById('addMemberInput').value = '';
+        document.getElementById('manageFriendsNotice').classList.add('hidden');
+        resetDeleteProjectButton();
+        renderManageFriendsList(project);
+        openOverlay('friendsModal');
+      }
+
+      function isFriendUsedInProject(project, friendId) {
+        const inExp = project.expenses.some(
+          (e) => e.paidBy === friendId || (e.splitBetween || []).includes(friendId)
+        );
+        if (inExp) return true;
+        return project.settlements.some((s) => s.from === friendId || s.to === friendId);
+      }
+
+      function renderManageFriendsList(project) {
+        const container = document.getElementById('manageFriendsList');
+        container.innerHTML = project.friends.map((f) => {
+          const used = isFriendUsedInProject(project, f.id);
+          return `
+            <div class="px-3 py-2 flex items-center justify-between gap-2">
+              <input
+                type="text"
+                maxlength="36"
+                data-rename-friend-input="${escapeHTML(f.id)}"
+                value="${escapeHTML(f.name)}"
+                class="ledger-input py-1 px-2.5 text-[13.5px] flex-1"
+              />
+              <button
+                type="button"
+                data-remove-friend="${escapeHTML(f.id)}"
+                class="btn-ghost px-2 py-1 text-[12px] shrink-0"
+                style="color: ${used ? 'var(--ink-muted)' : 'var(--danger)'};"
+                title="${used ? 'Involved in recorded transactions' : 'Remove friend'}"
+              >
+                Remove
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function resetDeleteProjectButton() {
+        const btn = document.getElementById('btnDeleteCurrentProject');
+        btn.dataset.confirming = 'false';
+        btn.textContent = 'Delete Project';
+        if (deleteProjectConfirmTimer) clearTimeout(deleteProjectConfirmTimer);
+      }
+
+      /* ----------------------------------------------------------------------
+         CLIPBOARD & TOAST HELPERS
+         ---------------------------------------------------------------------- */
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toastEl');
+        el.textContent = msg;
+        el.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('show');
+        }, 2300);
+      }
+
+      function copyTextToClipboard(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Balance summary copied');
+        } catch (err) {
+          showToast('Could not copy to clipboard');
+        }
+        document.body.removeChild(ta);
+      }
+
+      /* ----------------------------------------------------------------------
+         CSV EXPORT & JSON BACKUP / RESTORE
+         ---------------------------------------------------------------------- */
+      function exportCurrentProjectCSV() {
+        const project = getCurrentProject();
+        if (!project) return;
+
+        const rows = [
+          ['Type', 'Reason / Note', 'Amount', 'Paid By / From', 'For Whom / To', 'Date']
+        ];
+
+        project.expenses.forEach((e) => {
+          const payer = getFriendName(project, e.paidBy);
+          const forNames = (e.splitBetween || []).map((id) => getFriendName(project, id)).join('; ');
+          rows.push([
+            'Expense',
+            e.reason,
+            (e.amountCents / 100).toFixed(2),
+            payer,
+            forNames,
+            e.date || ''
+          ]);
+        });
+
+        project.settlements.forEach((s) => {
+          rows.push([
+            'Settlement',
+            s.note || 'Direct payment',
+            (s.amountCents / 100).toFixed(2),
+            getFriendName(project, s.from),
+            getFriendName(project, s.to),
+            s.date || ''
+          ]);
+        });
+
+        const csvContent = rows
+          .map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+          .join('\n');
+
+        downloadFile(`${project.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_ledger.csv`, csvContent, 'text/csv;charset=utf-8;');
+        showToast('Exported CSV');
+      }
+
+      function backupAllProjectsJSON() {
+        const payload = JSON.stringify(state, null, 2);
+        downloadFile(`tally_backup_${todayISO()}.json`, payload, 'application/json');
+        showToast('Backup downloaded');
+      }
+
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      /* ----------------------------------------------------------------------
+         PWA MANIFEST INJECTION FOR ANDROID HOME SCREEN
+         ---------------------------------------------------------------------- */
+      let deferredInstallPrompt = null;
+
+            function setupPWA() {
+        if ('serviceWorker' in navigator) {
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch((err) => {
+              console.warn('Service worker registration failed:', err);
+            });
+          });
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          document.getElementById('btnInstallPWA').classList.remove('hidden');
+        });
+      }
+
+
+      /* ----------------------------------------------------------------------
+         EVENT LISTENERS BINDING
+         ---------------------------------------------------------------------- */
+      function bindEvents() {
+        // Navigation Tabs
+        ['expenses', 'balance', 'settle'].forEach((t) => {
+          document.getElementById('tabBtn' + t.charAt(0).toUpperCase() + t.slice(1)).addEventListener('click', () => {
+            switchTab(t);
+          });
+        });
+
+        // Header Buttons
+        document.getElementById('btnProjectSwitcher').addEventListener('click', () => openProjectsModal(false));
+        document.getElementById('btnNewProjectQuick').addEventListener('click', () => openProjectsModal(true));
+        document.getElementById('btnManageFriends').addEventListener('click', openFriendsModal);
+        document.getElementById('btnOpenSettings').addEventListener('click', () => openOverlay('settingsDrawer'));
+
+        // Close Overlays
+        document.getElementById('globalBackdrop').addEventListener('click', closeAllOverlays);
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+          btn.addEventListener('click', closeAllOverlays);
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') closeAllOverlays();
+        });
+
+        // Expenses Filter & Add Buttons
+        document.getElementById('btnAddExpense').addEventListener('click', () => openExpenseModal(null));
+        document.getElementById('btnAddExpenseEmpty').addEventListener('click', () => openExpenseModal(null));
+        document.getElementById('expenseSearchInput').addEventListener('input', () => renderExpensesTab(getCurrentProject()));
+        document.getElementById('expensePersonFilter').addEventListener('change', () => renderExpensesTab(getCurrentProject()));
+
+        // Click on Expense Row to Edit
+        document.getElementById('expensesListContainer').addEventListener('click', (e) => {
+          const row = e.target.closest('[data-edit-expense]');
+          if (row) {
+            openExpenseModal(row.dataset.editExpense);
+          }
+        });
+
+        // Expense Modal Interactions: Who Paid
+        document.getElementById('whoPaidContainer').addEventListener('click', (e) => {
+          const pill = e.target.closest('[data-select-payer]');
+          if (!pill) return;
+          modalPaidById = pill.dataset.selectPayer;
+          const project = getCurrentProject();
+          renderWhoPaidPills(project);
+          renderForWhomCheckboxes(project);
+        });
+
+        // Expense Modal Interactions: Amount live share update
+        document.getElementById('expenseAmountInput').addEventListener('input', () => {
+          const project = getCurrentProject();
+          if (expenseSplitMode === 'equal') {
+            renderForWhomCheckboxes(project);
+          } else {
+            updateExactStatusRow(project);
+          }
+        });
+
+        // Expense Modal: Split Mode Equal | Exact
+        document.getElementById('btnSplitModeEqual').addEventListener('click', () => {
+          expenseSplitMode = 'equal';
+          updateSplitModeButtons();
+          renderForWhomCheckboxes(getCurrentProject());
+        });
+
+        document.getElementById('btnSplitModeExact').addEventListener('click', () => {
+          const project = getCurrentProject();
+          // Seed exact inputs from current equal split if blank
+          const amountCents = toCents(document.getElementById('expenseAmountInput').value);
+          if (amountCents > 0 && Object.keys(modalExactValues).length === 0) {
+            const checkedIds = project.friends.filter((f) => modalCheckedSet.has(f.id)).map((f) => f.id);
+            const eqShares = computeExpenseShares(
+              { amountCents, paidBy: modalPaidById, splitBetween: checkedIds, splitType: 'equal' },
+              state.settings.wholeAmounts
+            );
+            Object.keys(eqShares).forEach((fid) => {
+              modalExactValues[fid] = String(eqShares[fid] / 100);
+            });
+          }
+          expenseSplitMode = 'exact';
+          updateSplitModeButtons();
+          renderForWhomCheckboxes(project);
+        });
+
+        // Expense Modal: Select All / Clear All toggle
+        document.getElementById('btnToggleSelectAllSplit').addEventListener('click', () => {
+          const project = getCurrentProject();
+          if (modalCheckedSet.size === project.friends.length) {
+            modalCheckedSet.clear();
+          } else {
+            project.friends.forEach((f) => modalCheckedSet.add(f.id));
+          }
+          renderForWhomCheckboxes(project);
+        });
+
+        // Expense Modal: Checkbox rows & Exact amount inputs
+        document.getElementById('forWhomListContainer').addEventListener('click', (e) => {
+          // Do not toggle checkbox if user clicked inside the exact number input
+          if (e.target.matches('[data-exact-input]')) return;
+
+          const row = e.target.closest('[data-row-toggle-split]');
+          if (!row) return;
+          const fid = row.dataset.rowToggleSplit;
+          if (modalCheckedSet.has(fid)) {
+            modalCheckedSet.delete(fid);
+          } else {
+            modalCheckedSet.add(fid);
+          }
+          renderForWhomCheckboxes(getCurrentProject());
+        });
+
+        document.getElementById('forWhomListContainer').addEventListener('input', (e) => {
+          if (e.target.matches('[data-exact-input]')) {
+            const fid = e.target.dataset.exactInput;
+            modalExactValues[fid] = e.target.value;
+            updateExactStatusRow(getCurrentProject());
+          }
+        });
+
+        // Save Expense Submit
+        document.getElementById('expenseForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const project = getCurrentProject();
+          const errEl = document.getElementById('expenseFormError');
+          const reason = (document.getElementById('expenseReasonInput').value || '').trim();
+          const amountCents = toCents(document.getElementById('expenseAmountInput').value);
+          const dateVal = document.getElementById('expenseDateInput').value;
+          const editId = document.getElementById('expenseEditId').value;
+
+          if (!reason) {
+            errEl.textContent = 'Please enter a reason (e.g. Racket).';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          if (amountCents <= 0) {
+            errEl.textContent = 'Please enter an amount greater than 0.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          if (state.settings.requireDate && !dateVal) {
+            errEl.textContent = 'Please select a date for this transaction.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          const splitBetween = project.friends.filter((f) => modalCheckedSet.has(f.id)).map((f) => f.id);
+          if (splitBetween.length === 0) {
+            errEl.textContent = 'Tick at least one person to split this bill.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          let exactSharesCents = null;
+          if (expenseSplitMode === 'exact') {
+            exactSharesCents = {};
+            let sum = 0;
+            splitBetween.forEach((fid) => {
+              const c = Math.max(0, toCents(modalExactValues[fid] || 0));
+              exactSharesCents[fid] = c;
+              sum += c;
+            });
+            if (Math.abs(sum - amountCents) > 1) {
+              errEl.textContent = `Exact shares (${formatMoney(sum, true)}) must equal total (${formatMoney(amountCents, true)}).`;
+              errEl.classList.remove('hidden');
+              return;
+            }
+          }
+
+          if (editId) {
+            const idx = project.expenses.findIndex((x) => x.id === editId);
+            if (idx !== -1) {
+              project.expenses[idx] = Object.assign({}, project.expenses[idx], {
+                reason,
+                amountCents,
+                paidBy: modalPaidById,
+                splitBetween,
+                splitType: expenseSplitMode,
+                exactSharesCents,
+                date: state.settings.requireDate ? dateVal : (project.expenses[idx].date || '')
+              });
+            }
+            showToast('Expense updated');
+          } else {
+            project.expenses.push({
+              id: uid('exp'),
+              reason,
+              amountCents,
+              paidBy: modalPaidById,
+              splitBetween,
+              splitType: expenseSplitMode,
+              exactSharesCents,
+              date: state.settings.requireDate ? dateVal : '',
+              createdAt: Date.now()
+            });
+            showToast('Expense added');
+          }
+
+          saveState();
+          closeAllOverlays();
+          renderAll();
+        });
+
+        // Delete Expense
+        document.getElementById('btnDeleteExpense').addEventListener('click', () => {
+          const project = getCurrentProject();
+          const editId = document.getElementById('expenseEditId').value;
+          if (!editId) return;
+          project.expenses = project.expenses.filter((x) => x.id !== editId);
+          saveState();
+          closeAllOverlays();
+          renderAll();
+          showToast('Expense deleted');
+        });
+
+        // Balance Tab: Quick Settle Button -> Jumps to Settle Tab pre-filled!
+        document.getElementById('balanceListContainer').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-quick-settle-from]');
+          if (!btn) return;
+          const fromId = btn.dataset.quickSettleFrom;
+          const toId = btn.dataset.quickSettleTo;
+          const cents = parseInt(btn.dataset.quickSettleCents, 10) || 0;
+
+          switchTab('settle');
+          resetSettleEditMode();
+
+          document.getElementById('settleFromSelect').value = fromId;
+          document.getElementById('settleToSelect').value = toId;
+          const val = state.settings.wholeAmounts ? Math.round(cents / 100) : (cents / 100);
+          const amountInput = document.getElementById('settleAmountInput');
+          amountInput.value = String(val);
+          updateSettleDueHelper(getCurrentProject());
+          amountInput.focus();
+          amountInput.select();
+        });
+
+        // Balance Tab: Copy Summary
+        document.getElementById('btnCopyBalanceSummary').addEventListener('click', () => {
+          const project = getCurrentProject();
+          const transfers = computeProjectDebts(project);
+          if (transfers.length === 0) {
+            copyTextToClipboard(`${project.name}: All clear — nobody owes anything.`);
+            return;
+          }
+          const lines = [`${project.name} — Balance Summary:`];
+          transfers.forEach((tr) => {
+            lines.push(`• ${getFriendName(project, tr.from)} → ${getFriendName(project, tr.to)}: ${formatMoney(tr.amountCents)}`);
+          });
+          copyTextToClipboard(lines.join('\n'));
+        });
+
+        // Settle Tab: Selector change updates helper pill
+        document.getElementById('settleFromSelect').addEventListener('change', () => {
+          const project = getCurrentProject();
+          const fromSel = document.getElementById('settleFromSelect');
+          const toSel = document.getElementById('settleToSelect');
+          if (fromSel.value === toSel.value) {
+            const alt = project.friends.find((f) => f.id !== fromSel.value);
+            if (alt) toSel.value = alt.id;
+          }
+          updateSettleDueHelper(project);
+        });
+
+        document.getElementById('settleToSelect').addEventListener('change', () => {
+          const project = getCurrentProject();
+          const fromSel = document.getElementById('settleFromSelect');
+          const toSel = document.getElementById('settleToSelect');
+          if (toSel.value === fromSel.value) {
+            const alt = project.friends.find((f) => f.id !== toSel.value);
+            if (alt) fromSel.value = alt.id;
+          }
+          updateSettleDueHelper(project);
+        });
+
+        // Tap helper pill to fill remaining due
+        document.getElementById('btnFillDueAmount').addEventListener('click', (e) => {
+          const amt = e.currentTarget.dataset.fillAmount;
+          if (amt) {
+            document.getElementById('settleAmountInput').value = amt;
+          }
+        });
+
+        // Cancel Edit Settlement
+        document.getElementById('btnCancelEditSettlement').addEventListener('click', () => {
+          resetSettleEditMode();
+        });
+
+        // Submit Settlement (Reduces debt immediately)
+        document.getElementById('settleForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const project = getCurrentProject();
+          const errEl = document.getElementById('settleFormError');
+          const fromId = document.getElementById('settleFromSelect').value;
+          const toId = document.getElementById('settleToSelect').value;
+          const amountCents = toCents(document.getElementById('settleAmountInput').value);
+          const dateVal = document.getElementById('settleDateInput').value;
+          const note = (document.getElementById('settleNoteInput').value || '').trim();
+          const editId = document.getElementById('settleEditId').value;
+
+          if (!fromId || !toId || fromId === toId) {
+            errEl.textContent = 'Payer and receiver must be two different people.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          if (amountCents <= 0) {
+            errEl.textContent = 'Enter a valid settlement amount greater than 0.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          if (state.settings.requireDate && !dateVal) {
+            errEl.textContent = 'Please select a date for this payment.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          errEl.classList.add('hidden');
+
+          if (editId) {
+            const idx = project.settlements.findIndex((s) => s.id === editId);
+            if (idx !== -1) {
+              project.settlements[idx] = Object.assign({}, project.settlements[idx], {
+                from: fromId,
+                to: toId,
+                amountCents,
+                note,
+                date: state.settings.requireDate ? dateVal : (project.settlements[idx].date || '')
+              });
+            }
+            showToast('Settlement updated');
+          } else {
+            project.settlements.push({
+              id: uid('settle'),
+              from: fromId,
+              to: toId,
+              amountCents,
+              note,
+              date: state.settings.requireDate ? dateVal : '',
+              createdAt: Date.now()
+            });
+            showToast(`Recorded ${formatMoney(amountCents)} from ${getFriendName(project, fromId)} to ${getFriendName(project, toId)}`);
+          }
+
+          resetSettleEditMode();
+          saveState();
+          renderAll();
+        });
+
+        // Edit or Delete Settlement from History
+        document.getElementById('settlementsListContainer').addEventListener('click', (e) => {
+          const delBtn = e.target.closest('[data-delete-settlement]');
+          if (delBtn) {
+            const id = delBtn.dataset.deleteSettlement;
+            const project = getCurrentProject();
+            project.settlements = project.settlements.filter((s) => s.id !== id);
+            if (document.getElementById('settleEditId').value === id) {
+              resetSettleEditMode();
+            }
+            saveState();
+            renderAll();
+            showToast('Settlement removed');
+            return;
+          }
+
+          const editBtn = e.target.closest('[data-edit-settlement]');
+          if (editBtn) {
+            const id = editBtn.dataset.editSettlement;
+            const project = getCurrentProject();
+            const st = project.settlements.find((s) => s.id === id);
+            if (!st) return;
+
+            document.getElementById('settleEditId').value = st.id;
+            document.getElementById('settleFormTitle').textContent = 'Edit recorded payment';
+            document.getElementById('btnSubmitSettlement').textContent = 'Update Settlement';
+            document.getElementById('btnCancelEditSettlement').classList.remove('hidden');
+
+            document.getElementById('settleFromSelect').value = st.from;
+            document.getElementById('settleToSelect').value = st.to;
+            document.getElementById('settleAmountInput').value = state.settings.wholeAmounts && st.amountCents % 100 === 0
+              ? String(Math.round(st.amountCents / 100))
+              : String(st.amountCents / 100);
+            document.getElementById('settleNoteInput').value = st.note || '';
+            if (st.date) document.getElementById('settleDateInput').value = st.date;
+            updateSettleDueHelper(project);
+            document.getElementById('settleAmountInput').focus();
+          }
+        });
+
+        // Projects Modal: Switch Project & Create Project
+        document.getElementById('projectsListContainer').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-switch-project]');
+          if (!btn) return;
+          state.currentProjectId = btn.dataset.switchProject;
+          resetSettleEditMode();
+          saveState();
+          closeAllOverlays();
+          renderAll();
+          showToast(`Switched to ${getCurrentProject().name}`);
+        });
+
+        document.getElementById('btnShowCreateProjectForm').addEventListener('click', () => {
+          document.getElementById('newProjectNameInput').focus();
+        });
+
+        document.getElementById('btnAddDraftFriend').addEventListener('click', addDraftFriendFromInput);
+        document.getElementById('newProjectFriendInput').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            addDraftFriendFromInput();
+          }
+        });
+
+        document.getElementById('draftFriendsChips').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-remove-draft-friend]');
+          if (!btn) return;
+          const idx = parseInt(btn.dataset.removeDraftFriend, 10);
+          draftProjectFriends.splice(idx, 1);
+          renderDraftFriendChips();
+        });
+
+        document.getElementById('btnCreateProjectSubmit').addEventListener('click', () => {
+          // Also capture any un-added text sitting in the friend input box
+          const pendingFriend = (document.getElementById('newProjectFriendInput').value || '').trim();
+          if (pendingFriend) {
+            addDraftFriendFromInput();
+          }
+
+          const name = (document.getElementById('newProjectNameInput').value || '').trim();
+          const errEl = document.getElementById('createProjectError');
+
+          if (!name) {
+            errEl.textContent = 'Enter a project name (e.g. Badminton).';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          if (draftProjectFriends.length < 2) {
+            errEl.textContent = 'Add at least 2 friends to split expenses.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          const newProj = {
+            id: uid('proj'),
+            name,
+            createdAt: Date.now(),
+            friends: draftProjectFriends.map((fname) => ({
+              id: uid('f'),
+              name: fname
+            })),
+            expenses: [],
+            settlements: []
+          };
+
+          state.projects.unshift(newProj);
+          state.currentProjectId = newProj.id;
+          saveState();
+          closeAllOverlays();
+          switchTab('expenses');
+          renderAll();
+          showToast(`Created "${name}"`);
+        });
+
+        // Friends Modal: Rename Project, Rename Friends, Add Friend, Remove Friend, Delete Project
+        document.getElementById('btnSaveProjectName').addEventListener('click', () => {
+          const project = getCurrentProject();
+          const val = (document.getElementById('manageProjectNameInput').value || '').trim();
+          if (!val) return;
+          project.name = val;
+          saveState();
+          renderAll();
+          showToast('Project renamed');
+        });
+
+        document.getElementById('manageFriendsList').addEventListener('change', (e) => {
+          if (e.target.matches('[data-rename-friend-input]')) {
+            const fid = e.target.dataset.renameFriendInput;
+            const newName = (e.target.value || '').trim();
+            const project = getCurrentProject();
+            const friend = project.friends.find((f) => f.id === fid);
+            if (!friend) return;
+            if (!newName) {
+              e.target.value = friend.name;
+              return;
+            }
+            friend.name = newName;
+            saveState();
+            renderAll();
+            showToast('Friend renamed');
+          }
+        });
+
+        document.getElementById('manageFriendsList').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-remove-friend]');
+          if (!btn) return;
+          const fid = btn.dataset.removeFriend;
+          const project = getCurrentProject();
+          const noticeEl = document.getElementById('manageFriendsNotice');
+
+          if (project.friends.length <= 2) {
+            noticeEl.textContent = 'A project needs at least 2 friends.';
+            noticeEl.classList.remove('hidden');
+            return;
+          }
+          if (isFriendUsedInProject(project, fid)) {
+            noticeEl.textContent = `${getFriendName(project, fid)} is part of existing transactions and cannot be removed.`;
+            noticeEl.classList.remove('hidden');
+            return;
+          }
+
+          noticeEl.classList.add('hidden');
+          project.friends = project.friends.filter((f) => f.id !== fid);
+          saveState();
+          renderManageFriendsList(project);
+          renderAll();
+          showToast('Friend removed');
+        });
+
+        function addNewMemberToCurrentProject() {
+          const input = document.getElementById('addMemberInput');
+          const noticeEl = document.getElementById('manageFriendsNotice');
+          const name = (input.value || '').trim();
+          if (!name) return;
+          const project = getCurrentProject();
+          if (project.friends.some((f) => f.name.toLowerCase() === name.toLowerCase())) {
+            noticeEl.textContent = `${name} is already in this project.`;
+            noticeEl.classList.remove('hidden');
+            return;
+          }
+          noticeEl.classList.add('hidden');
+          project.friends.push({ id: uid('f'), name });
+          input.value = '';
+          saveState();
+          renderManageFriendsList(project);
+          renderAll();
+          showToast(`Added ${name}`);
+        }
+
+        document.getElementById('btnAddMemberSubmit').addEventListener('click', addNewMemberToCurrentProject);
+        document.getElementById('addMemberInput').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            addNewMemberToCurrentProject();
+          }
+        });
+
+        // Two-step Delete Project Confirmation (No native confirm() dialog!)
+        document.getElementById('btnDeleteCurrentProject').addEventListener('click', (e) => {
+          const btn = e.currentTarget;
+          if (btn.dataset.confirming !== 'true') {
+            btn.dataset.confirming = 'true';
+            btn.textContent = 'Tap again to confirm';
+            deleteProjectConfirmTimer = setTimeout(resetDeleteProjectButton, 3500);
+            return;
+          }
+
+          const deletedName = getCurrentProject().name;
+          state.projects = state.projects.filter((p) => p.id !== state.currentProjectId);
+          if (state.projects.length === 0) {
+            const fallback = createDefaultState();
+            state.projects = [
+              {
+                id: uid('proj'),
+                name: 'General',
+                createdAt: Date.now(),
+                friends: [
+                  { id: uid('f'), name: 'Person A' },
+                  { id: uid('f'), name: 'Person B' }
+                ],
+                expenses: [],
+                settlements: []
+              }
+            ];
+          }
+          state.currentProjectId = state.projects[0].id;
+          saveState();
+          closeAllOverlays();
+          renderAll();
+          showToast(`Deleted "${deletedName}"`);
+        });
+
+        // Settings Drawer Controls
+        document.getElementById('btnThemeLight').addEventListener('click', () => {
+          state.settings.theme = 'light';
+          saveState();
+          applyThemeAndSettingsUI();
+        });
+
+        document.getElementById('btnThemeDark').addEventListener('click', () => {
+          state.settings.theme = 'dark';
+          saveState();
+          applyThemeAndSettingsUI();
+        });
+
+        document.getElementById('toggleRequireDate').addEventListener('click', () => {
+          state.settings.requireDate = !state.settings.requireDate;
+          saveState();
+          renderAll();
+          showToast(state.settings.requireDate ? 'Date requirement enabled' : 'Date requirement disabled');
+        });
+
+        document.getElementById('toggleWholeAmounts').addEventListener('click', () => {
+          state.settings.wholeAmounts = !state.settings.wholeAmounts;
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('toggleSimplifyDebts').addEventListener('click', () => {
+          state.settings.simplifyDebts = !state.settings.simplifyDebts;
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('selectCurrency').addEventListener('change', (e) => {
+          state.settings.currency = e.target.value;
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('btnExportCSV').addEventListener('click', exportCurrentProjectCSV);
+        document.getElementById('btnBackupJSON').addEventListener('click', backupAllProjectsJSON);
+
+        document.getElementById('inputRestoreJSON').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const parsed = JSON.parse(String(ev.target.result));
+              if (!parsed || !Array.isArray(parsed.projects) || parsed.projects.length === 0) {
+                showToast('Invalid backup file');
+                return;
+              }
+                            parsed.settings = Object.assign(
+                {
+                  theme: 'light',
+                  requireDate: false,
+                  wholeAmounts: true,
+                  simplifyDebts: true,
+                  currency: '₹'
+                },
+                parsed.settings || {}
+              );
+              state = parsed;
+
+              if (!state.projects.some((p) => p.id === state.currentProjectId)) {
+                state.currentProjectId = state.projects[0].id;
+              }
+              saveState();
+              closeAllOverlays();
+              renderAll();
+              showToast('Backup restored');
+            } catch (err) {
+              showToast('Could not read JSON file');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('btnInstallPWA').addEventListener('click', async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          document.getElementById('btnInstallPWA').classList.add('hidden');
+        });
+
+        // Two-step Reset All App Data
+        document.getElementById('btnResetAppData').addEventListener('click', (e) => {
+          const btn = e.currentTarget;
+          if (btn.dataset.confirming !== 'true') {
+            btn.dataset.confirming = 'true';
+            btn.textContent = 'Tap again to erase & reset';
+            if (resetAppConfirmTimer) clearTimeout(resetAppConfirmTimer);
+            resetAppConfirmTimer = setTimeout(() => {
+              btn.dataset.confirming = 'false';
+              btn.textContent = 'Reset All App Data';
+            }, 3500);
+            return;
+          }
+          btn.dataset.confirming = 'false';
+          btn.textContent = 'Reset All App Data';
+          state = createDefaultState();
+          saveState();
+          closeAllOverlays();
+          switchTab('expenses');
+          renderAll();
+          showToast('Reset to sample Badminton project');
+        });
+      }
+
+      function resetSettleEditMode() {
+        document.getElementById('settleEditId').value = '';
+        document.getElementById('settleFormTitle').textContent = 'Record a payment';
+        document.getElementById('btnSubmitSettlement').textContent = 'Record Settlement';
+        document.getElementById('btnCancelEditSettlement').classList.add('hidden');
+        document.getElementById('settleAmountInput').value = '';
+        document.getElementById('settleNoteInput').value = '';
+        document.getElementById('settleFormError').classList.add('hidden');
+      }
+
+      /* ----------------------------------------------------------------------
+         BOOTSTRAP
+         ---------------------------------------------------------------------- */
+      window.addEventListener('DOMContentLoaded', () => {
+        setupPWA();
+        bindEvents();
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>
