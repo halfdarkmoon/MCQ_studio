@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const STATIC_CACHE = `mcq-studio-static-v${APP_VERSION}`;
 const FONT_CACHE = `mcq-studio-fonts-v${APP_VERSION}`;
 
